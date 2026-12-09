@@ -43,7 +43,7 @@ TRANSFORMATIONS: dict[str, str] = {
     "tvenici": "tvenik", "tetici": "tetika", "teticima": "tetika",
     "nstava": "nstva", "nicima": "nik", "nici": "nik",
     "ticima": "tik", "tici": "tik", "zicima": "zik", "zici": "zik",
-    "snici": "snik", "kuse": "kusi", "kusan": "kusni", "kustava": "kustva",
+    "kuse": "kusi", "kusan": "kusni", "kustava": "kustva",
     "dušan": "dušni", "antan": "antni", "bilan": "bilni", "tilan": "tilni",
     "avilan": "avilni", "silan": "silni", "gilan": "gilni", "rilan": "rilni",
     "nilan": "nilni", "alan": "alni", "ozan": "ozni", "rave": "ravi",
@@ -205,7 +205,6 @@ _RULES: list[Rule] = [
     # --- Adjectives ---
     Rule(ADJ, '.+el', 'ijemu|ijima|ijega|ijeg|ijem|ijim|ijih|ijoj|oga|ome|omu|ima|iji|ije|ija|iju|im|ih|oj|om|og|i|a|u|e|o|'),
     Rule(ADJ, '.+(a|e|š)nj', 'ijemu|ijima|ijega|ijeg|ijem|ijim|ijih|ijoj|oga|ome|omu|ima|iji|ije|ija|iju|ega|emu|eg|em|im|ih|oj|om|og|a|e|i|o|u'),
-    Rule(ADJ, '.+čin', 'ama|ome|omu|oga|ima|og|om|im|ih|oj|a|u|i|o|e|'),
     Rule(VERB_I, '.+roši', 'vši|smo|ste|še|mo|te|ti|li|la|lo|le|m|š|t|h|o'),
     Rule(ADJ, '.+oš', 'ijemu|ijima|ijega|ijeg|ijem|ijim|ijih|ijoj|oga|ome|omu|ima|iji|ije|ija|iju|im|ih|oj|om|og|i|a|u|e|'),
     Rule(ADJ, '.+(e|o)vit', 'ijima|ijega|ijemu|ijem|ijim|ijih|ijoj|ijeg|iji|ije|ija|oga|ome|omu|ima|og|om|im|ih|oj|i|e|o|a|u|'),
@@ -215,12 +214,12 @@ _RULES: list[Rule] = [
     Rule(VERB_A, '.+(e|a|i|u)va', 'jući|smo|ste|jmo|jte|ju|la|le|li|lo|mo|na|ne|ni|no|te|ti|še|hu|h|j|m|n|o|t|v|š|'),
     Rule(VERB_A, '.+ir', 'ujemo|ujete|ujući|ajući|ivat|ujem|uješ|ujmo|ujte|avši|asmo|aste|ati|amo|ate|aju|aše|ahu|ala|alo|ali|ale|uje|uju|uj|al|an|am|aš|at|ah|ao'),
     Rule(VERB_I, '.+ač', 'ismo|iste|iti|imo|ite|iše|eći|ila|ilo|ili|ile|ena|eno|eni|ene|io|im|iš|it|ih|en|i|e'),
-    Rule(VERB_A, '.+ača', 'vši|smo|ste|smo|ste|hu|ti|mo|te|še|la|lo|li|le|ju|na|no|ni|ne|o|m|š|t|h|n'),
+    Rule(VERB_A, '.+ača', 'vši|smo|ste|hu|ti|mo|te|še|la|lo|li|le|ju|na|no|ni|ne|o|m|š|t|h|n'),
     # --- Verb n-class ---
     # -nuti verbs; the passive participle -nut- takes every adjective ending
     # (spomenut-a, spomenut-ih, spomenut-og), not only -ut/-uta/-uti/-uto
-    Rule(VERB_E, '.+n', 'utima|uvši|usmo|uste|utih|utim|utog|utom|utoj|ući|imo|ite|emo|ete|ula|ulo|ule|uli|uto|uti|uta|ute|utu|em|eš|uo|ut|e|u|i'),
-    Rule(VERB_I, '.+ni', 'vši|smo|ste|ti|mo|te|mo|te|la|lo|le|li|m|š|o'),
+    Rule(VERB_E, '.+n', 'utima|uvši|usmo|uste|utih|utim|utog|utom|utoj|ući|imo|ite|emo|ete|ula|ulo|ule|uli|uto|uti|uta|ute|utu|em|eš|uo|ut'),
+    Rule(VERB_I, '.+ni', 'vši|smo|ste|ti|mo|te|la|lo|le|li|m|š|o'),
     # --- Verb a-class ---
     Rule(VERB_A, '.+((a|r|i|p|e|u)st|[^o]g|ik|uc|oj|aj|lj|ak|ck|čk|šk|uk|nj|im|ar|at|et|št|it|ot|ut|zn|zv)a', 'jući|vši|smo|ste|jmo|jte|jem|mo|te|je|ju|ti|še|hu|la|li|le|lo|na|no|ni|ne|t|h|o|j|n|m|š'),
     Rule(VERB_A, '.+ur', 'ajući|asmo|aste|ajmo|ajte|amo|ate|aju|ati|aše|ahu|ala|ali|ale|alo|ana|ano|ani|ane|al|at|ah|ao|aj|an|am|aš'),
@@ -230,8 +229,8 @@ _RULES: list[Rule] = [
     Rule(L_PARTICIPLE, '.+(b|c|č|ć|d|e|f|g|j|k|n|r|t|u|v)a', 'lama|lima|loga|lome|lomu|lih|lim|log|loj|lom|lu|li|la|le|lo|l'),
     Rule(NOUN, '.+(t|č|j|ž|š)aj', 'evima|evi|eva|eve|ama|ima|em|a|e|i|'),
     Rule(VERB_A, '.+([^o]m|ič|nč|uč|b|c|ć|d|đ|h|j|k|l|n|p|r|s|š|v|z|ž)a', 'jući|vši|smo|ste|jmo|jte|mo|te|ju|ti|še|hu|la|li|le|lo|na|no|ni|ne|t|h|o|j|n|m|š'),
-    Rule(VERB_E, '.+(a|i|o)sta', 'dosmo|doste|doše|nemo|demo|nete|dete|nimo|nite|nila|vši|nem|dem|neš|deš|doh|de|ti|ne|nu|du|la|li|lo|le|t|o'),
-    Rule(VERB_A, '.+ta', 'smo|ste|jmo|jte|vši|ti|mo|te|ju|še|la|lo|le|li|na|no|ni|ne|n|j|o|m|š|t|h'),
+    Rule(VERB_E, '.+(a|i|o)sta', 'dosmo|doste|doše|nemo|demo|nete|dete|nimo|nite|nila|vši|nem|dem|neš|deš|doh|de|ti|ne|nu|du|t|o'),
+    Rule(VERB_A, '.+ta', 'smo|ste|jmo|jte|vši|ti|mo|te|ju|še|na|no|ni|ne|n|j|o|m|š|t|h'),
     Rule(VERB_A, '.+inj', 'asmo|aste|ati|emo|ete|ali|ala|alo|ale|aše|ahu|em|eš|at|ah|ao'),
     Rule(VERB_E, '.+as', 'temo|tete|timo|tite|tući|tem|teš|tao|te|li|ti|la|lo|le'),
     # --- Verb i-class ---
@@ -239,17 +238,15 @@ _RULES: list[Rule] = [
     Rule(VERB_I, '.+(tit|jeb|ar|ed|uš|ič)i', 'jemo|jete|jem|ješ|smo|ste|jmo|jte|vši|mo|še|te|ti|ju|je|la|lo|li|le|t|m|š|h|j|o'),
     Rule(VERB_I, '.+(b|c|č|ć|d|đ|g|h|j|k|l|m|n|p|r|s|š|t|v|z|ž)i', 'jemo|jete|jem|ješ|smo|ste|jmo|jte|vši|mo|lu|še|te|ti|ju|je|la|lo|li|le|t|m|š|h|j|o'),
     Rule(VERB_I, '.+luč', 'ujete|ujući|ujemo|ujem|uješ|ismo|iste|ujmo|ujte|uje|uju|iše|iti|imo|ite|ila|ilo|ili|ile|ena|eno|eni|ene|uj|io|en|im|iš|it|ih|e|i'),
-    Rule(VERB_E, '.+jeti', 'smo|ste|še|mo|te|ti|li|la|lo|le|m|š|t|h|o'),
     # --- L-participle ---
     Rule(L_PARTICIPLE, '.+e', 'lama|lima|lom|lu|li|la|le|lo|l'),
     Rule(L_PARTICIPLE, '.+i', 'lama|lima|lom|lu|li|la|le|lo|l'),
     # --- Adjective participle ---
     Rule(ADJ, '.+at', 'ijega|ijemu|ijima|ijeg|ijem|ijih|ijim|ima|oga|ome|omu|iji|ije|ija|iju|oj|og|om|im|ih|a|u|i|e|o|'),
-    Rule(VERB_E, '.+et', 'avši|ući|emo|imo|em|eš|e|u|i'),
+    Rule(VERB_E, '.+et', 'avši|ući|emo|imo|em|eš|e'),
     # --- Catch-all rules (non-greedy stems, results.tsv #2) ---
     Rule(CATCH_ALL, '.+?', 'ajući|alima|alom|avši|asmo|aste|ajmo|ajte|ivši|amo|ate|aju|ati|aše|ahu|ali|ala|ale|alo|ana|ano|ani|ane|am|aš|at|ah|ao|aj|an'),
     Rule(CATCH_ALL, '.+?', 'anje|enje|anja|enja|enom|enoj|enog|enim|enih|anom|anoj|anog|anim|anih|eno|ovi|ova|oga|ima|ove|enu|anu|ena|ama'),
-    Rule(CATCH_ALL, '.+?', 'nijega|nijemu|nijima|nijeg|nijem|nijim|nijih|nima|niji|nije|nija|niju|noj|nom|nog|nim|nih|an|na|nu|ni|ne|no'),
     # Long pronominal dative/locative of adjectives and determiners. Soft
     # -emu follows a palatal (našemu, kojemu, nečemu); hard -ome/-omu follow
     # the adjective-forming -k-/-n-/-v- (ljudskome, glavnome, novome, svakomu).
