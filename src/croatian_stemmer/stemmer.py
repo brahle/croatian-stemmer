@@ -8,7 +8,7 @@ Rule-Based Stemmer" — Ljubešić, Boras & Kubelka (2007).
 import re
 from typing import NamedTuple
 
-from .rules import _RULES, CATCH_ALL, L_PARTICIPLE, STOP_WORDS, TRANSFORMATIONS, VERB_A, VERB_E, VERB_I, WORD_PATTERNS
+from .rules import _RULES, CATCH_ALL, Rule, L_PARTICIPLE, STOP_WORDS, TRANSFORMATIONS, VERB_A, VERB_E, VERB_I, WORD_PATTERNS
 _VERB_CLASSES = frozenset({VERB_A, VERB_I, VERB_E, L_PARTICIPLE})
 
 # Syllabic r stands between consonants (trg, krv, prst, crkva) or starts
@@ -115,36 +115,70 @@ class _Stripped(NamedTuple):
     word_class: str | None
 
 
+# The rules from the first catch-all on form the final group: their
+# suffixes are tried longest first across the group (each with its rule's
+# stem condition), so a later catch-all's longer ending is not lost to an
+# earlier one's shorter ending.
+_FIRST_FINAL = next(i for i, rule in enumerate(_RULES) if rule.word_class == CATCH_ALL)
+_FINAL_SUFFIXES: list[tuple[str, Rule, re.Pattern[str]]] = sorted(
+    ((suffix, rule, re.compile(rf"(?:{rule.stem})"))
+     for rule in _RULES[_FIRST_FINAL:]
+     for suffix in dict.fromkeys(rule.suffixes.split("|"))),
+    key=lambda item: -len(item[0]),
+)
+
+
+def _finish_strip(rule: Rule, stem: str, ending: str) -> _Stripped | None:
+    """The stem a rule leaves, or None if the rule does not apply after all."""
+    # Thematic vowel: verb rules keep it on the stem (radi-la,
+    # gleda-ti) while the bare forms lose it to the catch-all
+    # (radi -> rad, gleda -> gled). Drop it so they agree.
+    catch_all = rule.word_class == CATCH_ALL
+    verbal = rule.word_class in _VERB_CLASSES and ending in _THEMATIC_ENDINGS
+    # The short infinitive -t (gleda-t, radi-t) needs a root
+    # syllable before the thematic vowel: in brat and vrat the r
+    # before -at is not syllabic, so -t is not an ending.
+    if verbal and ending == "t" and not _has_vowel(stem[:-1]):
+        return None
+    # -ovati/-ivati verbs: the infinitive stem -ova-/-iva- alternates
+    # with the present -uj- (djelova-ti/djeluj-e, pokaziva-ti/
+    # pokazuj-e). Map all three to one -iv stem. The root before the
+    # suffix needs three letters and a vowel of its own: in struj-a
+    # the -uj- is part of the root.
+    if verbal and stem.endswith(("ova", "iva")) and _is_root(stem[:-3]):
+        return _Stripped(stem[:-3] + "iv", ending, verbal, rule.word_class)
+    if stem.endswith("uj") and not catch_all and _is_root(stem[:-2]):
+        return _Stripped(stem[:-2] + "iv", ending, verbal, rule.word_class)
+    if (stem[-1] in "ai" and len(stem) > 3 and verbal
+            and _has_vowel(stem[:-1])):
+        return _Stripped(stem[:-1], ending, verbal, rule.word_class)
+    return _Stripped(stem, ending, verbal, rule.word_class)
+
+
 def _strip_suffixes(word: str) -> _Stripped:
     """Apply suffix stripping rules to a word."""
-    for rule, pattern in zip(_RULES, WORD_PATTERNS):
+    for rule, pattern in zip(_RULES[:_FIRST_FINAL], WORD_PATTERNS):
         match = pattern.match(word)
         if match and len(match.group(1)) > 1 and _has_vowel(match.group(1)):
             stem = match.group(1)
-            ending = word[len(stem):]
-            # Thematic vowel: verb rules keep it on the stem (radi-la,
-            # gleda-ti) while the bare forms lose it to the catch-all
-            # (radi -> rad, gleda -> gled). Drop it so they agree.
-            catch_all = rule.word_class == CATCH_ALL
-            verbal = rule.word_class in _VERB_CLASSES and ending in _THEMATIC_ENDINGS
-            # The short infinitive -t (gleda-t, radi-t) needs a root
-            # syllable before the thematic vowel: in brat and vrat the r
-            # before -at is not syllabic, so -t is not an ending.
-            if verbal and ending == "t" and not _has_vowel(stem[:-1]):
-                continue
-            # -ovati/-ivati verbs: the infinitive stem -ova-/-iva- alternates
-            # with the present -uj- (djelova-ti/djeluj-e, pokaziva-ti/
-            # pokazuj-e). Map all three to one -iv stem. The root before the
-            # suffix needs three letters and a vowel of its own: in struj-a
-            # the -uj- is part of the root.
-            if verbal and stem.endswith(("ova", "iva")) and _is_root(stem[:-3]):
-                return _Stripped(stem[:-3] + "iv", ending, verbal, rule.word_class)
-            if stem.endswith("uj") and not catch_all and _is_root(stem[:-2]):
-                return _Stripped(stem[:-2] + "iv", ending, verbal, rule.word_class)
-            if (stem[-1] in "ai" and len(stem) > 3 and verbal
-                    and _has_vowel(stem[:-1])):
-                return _Stripped(stem[:-1], ending, verbal, rule.word_class)
-            return _Stripped(stem, ending, verbal, rule.word_class)
+            result = _finish_strip(rule, stem, word[len(stem):])
+            if result is not None:
+                return result
+    # Each rule still gets one try, as a regex would give it: the longest
+    # of its endings that fits. If that leaves too short a stem (s-amo),
+    # the rule is out, and shorter endings of other rules are tried (nov-i).
+    tried: set[int] = set()
+    for suffix, rule, stem_pattern in _FINAL_SUFFIXES:
+        if id(rule) in tried or not word.endswith(suffix):
+            continue
+        stem = word[: len(word) - len(suffix)]
+        if not stem or not stem_pattern.fullmatch(stem):
+            continue
+        tried.add(id(rule))
+        if len(stem) > 1 and _has_vowel(stem):
+            result = _finish_strip(rule, stem, suffix)
+            if result is not None:
+                return result
     return _Stripped(word, "", False, None)
 
 

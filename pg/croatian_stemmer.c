@@ -628,108 +628,149 @@ is_root(const char *stem, int stem_len)
 }
 
 /*
- * Iterate through rules in declared order; within each rule, suffixes are
- * already sorted by gen_rules_c.py to match Python regex greediness:
- *   greedy  .+   → ascending byte length (first match = longest stem)
- *   lazy    .+?  → descending byte length (first match = shortest stem)
+ * The stem rule `rule` leaves when it removes the last suffix_len bytes of
+ * word (Python _finish_strip): the thematic-vowel and -ova-/-iva-/-uj-
+ * steps may rewrite the stem's tail in place. Returns the stem's byte
+ * length, or -1 if the rule does not apply after all (a short infinitive
+ * -t after a vowelless root).
+ */
+static int
+finish_strip(char *word, int word_len, int suffix_len, const StemRule *rule)
+{
+	int		stem_len = word_len - suffix_len;
+	int		stem_cp = utf8_cplen(word, stem_len);
+	bool	verbal;
+
+	/*
+	 * Thematic vowel: verb rules keep it on the stem (radi-la, gleda-ti)
+	 * while the bare forms lose it to the catch-all (radi -> rad, gleda ->
+	 * gled). Drop it so they agree. Only verb and l-participle rules with a
+	 * verbal ending count.
+	 */
+	verbal = is_verb_class(rule->word_class) &&
+		in_string_set(word + stem_len, suffix_len, thematic_endings);
+
+	/*
+	 * The short infinitive -t (gleda-t, radi-t) needs a root syllable
+	 * before the thematic vowel: in brat and vrat the r before -at is not
+	 * syllabic, so -t is not an ending.
+	 */
+	if (verbal && suffix_len == 1 && word[stem_len] == 't' &&
+		!has_vowel(word, codepoint_from_end(word, stem_len, 1)))
+		return -1;
+
+	/*
+	 * -ovati/-ivati verbs: the infinitive stem -ova-/-iva- alternates with
+	 * the present -uj- (djelova-ti/djeluj-e, pokaziva-ti/pokazuj-e). Map
+	 * all three to one -iv stem. The root before the suffix needs three
+	 * letters and a vowel of its own: in struj-a the -uj- is part of the
+	 * root.
+	 */
+	if (verbal &&
+		(ends_with(word, stem_len, "ova", 3) ||
+		 ends_with(word, stem_len, "iva", 3)) &&
+		is_root(word, stem_len - 3))
+	{
+		replace_tail(word, &stem_len, 3, "iv");
+		return stem_len;
+	}
+	if (ends_with(word, stem_len, "uj", 2) &&
+		rule->word_class != WC_CATCH_ALL &&
+		is_root(word, stem_len - 2))
+	{
+		replace_tail(word, &stem_len, 2, "iv");
+		return stem_len;
+	}
+	if (verbal && stem_cp > 3 &&
+		(word[stem_len - 1] == 'a' || word[stem_len - 1] == 'i') &&
+		has_vowel(word, stem_len - 1))
+		return stem_len - 1;
+	return stem_len;
+}
+
+/* A valid stem: more than one codepoint and a vowel (Python's gate). */
+static bool
+valid_stem(const char *word, int stem_len)
+{
+	return stem_len > 0 && utf8_cplen(word, stem_len) > 1 &&
+		has_vowel(word, stem_len);
+}
+
+/*
+ * Rules before FIRST_FINAL_RULE run in declared order; within each rule,
+ * suffixes are sorted by gen_rules_c.py to match Python regex greediness
+ * (greedy `.+`: ascending byte length, so the first match is the longest
+ * stem). The regex picks exactly one (stem, suffix) split per rule and the
+ * validity gate applies once: if it fails, the whole rule is abandoned.
  *
- * The stem is word[0:returned length], except that the thematic-vowel and
- * -ova-/-iva-/-uj- steps may rewrite its tail in place. *p_ending_len is
- * the byte length of the ending the matched rule removed, the last bytes of
- * the word as passed in (Python _Stripped.ending), and *p_word_class the
- * rule's WC_* word class (WC_NONE when no rule fired).
+ * The rules from FIRST_FINAL_RULE on (the catch-alls and the adjective
+ * rules among them) form the final group, tried through final_suffixes:
+ * every suffix of the group, longest first. Each rule still gets one try,
+ * at its longest suffix that fits.
+ *
+ * The stem is word[0:returned length], except that finish_strip may
+ * rewrite its tail in place. *p_ending_len is the byte length of the
+ * ending removed, the last bytes of the word as passed in (Python
+ * _Stripped.ending), and *p_word_class the rule's WC_* word class (WC_NONE
+ * when no rule fired).
  */
 static int
 strip_suffixes_inplace(char *word, int word_len, int *p_ending_len,
 					   int *p_word_class)
 {
-	int	i;
+	bool	tried[N_RULES] = {false};
+	int		i;
 
-	for (i = 0; i < N_RULES; i++)
+	for (i = 0; i < FIRST_FINAL_RULE; i++)
 	{
 		const StemRule *rule = &rules[i];
 		int	j;
 
-		/*
-		 * Mirror Python's `^(stem)(s1|s2|...)$` semantics: the regex picks
-		 * exactly one (stem, suffix) split per rule (the regex's first match
-		 * in greedy/non-greedy order), then the outer code applies the
-		 * validity check once. If validity fails the whole rule is abandoned
-		 * — we do NOT keep trying shorter/different suffixes within the rule.
-		 */
 		for (j = 0; j < rule->n_suffixes; j++)
 		{
-			int		suffix_len = (int) strlen(rule->suffixes[j]);
-			int		stem_len;
-			int		stem_cp;
-			bool	verbal;
+			int	suffix_len = (int) strlen(rule->suffixes[j]);
+			int	stem_len = word_len - suffix_len;
+			int	result;
 
-			if (!ends_with(word, word_len, rule->suffixes[j], suffix_len))
+			if (stem_len <= 0 ||
+				!ends_with(word, word_len, rule->suffixes[j], suffix_len) ||
+				!stem_matches(word, stem_len, rule))
 				continue;
 
-			stem_len = word_len - suffix_len;
-			if (stem_len <= 0)
-				continue;
-
-			if (!stem_matches(word, stem_len, rule))
-				continue;
-
-			/* Found the rule's regex match — validity gate applies once. */
-			stem_cp = utf8_cplen(word, stem_len);
-			if (!(stem_cp > 1 && has_vowel(word, stem_len)))
-				break;	/* abandon rule, mirror Python's `re.match` semantics */
-
-			/*
-			 * Thematic vowel: verb rules keep it on the stem (radi-la,
-			 * gleda-ti) while the bare forms lose it to the catch-all
-			 * (radi -> rad, gleda -> gled). Drop it so they agree. Only
-			 * non-catch-all rules with a verbal ending count.
-			 */
-			verbal = is_verb_class(rule->word_class) &&
-				in_string_set(word + stem_len, suffix_len, thematic_endings);
-
-			/*
-			 * The short infinitive -t (gleda-t, radi-t) needs a root
-			 * syllable before the thematic vowel: in brat and vrat the r
-			 * before -at is not syllabic, so -t is not an ending. Python
-			 * moves on to the next rule.
-			 */
-			if (verbal && suffix_len == 1 && word[stem_len] == 't' &&
-				!has_vowel(word, codepoint_from_end(word, stem_len, 1)))
+			/* Found the rule's regex match: validity gate applies once. */
+			if (!valid_stem(word, stem_len))
 				break;
-
+			result = finish_strip(word, word_len, suffix_len, rule);
+			if (result < 0)
+				break;
 			*p_ending_len = suffix_len;
 			*p_word_class = rule->word_class;
-
-			/*
-			 * -ovati/-ivati verbs: the infinitive stem -ova-/-iva-
-			 * alternates with the present -uj- (djelova-ti/djeluj-e,
-			 * pokaziva-ti/pokazuj-e). Map all three to one -iv stem. The
-			 * root before the suffix needs three letters and a vowel of
-			 * its own: in struj-a the -uj- is part of the root.
-			 */
-			if (verbal &&
-				(ends_with(word, stem_len, "ova", 3) ||
-				 ends_with(word, stem_len, "iva", 3)) &&
-				is_root(word, stem_len - 3))
-			{
-				replace_tail(word, &stem_len, 3, "iv");
-				return stem_len;
-			}
-			if (ends_with(word, stem_len, "uj", 2) &&
-				rule->word_class != WC_CATCH_ALL &&
-				is_root(word, stem_len - 2))
-			{
-				replace_tail(word, &stem_len, 2, "iv");
-				return stem_len;
-			}
-			if (verbal && stem_cp > 3 &&
-				(word[stem_len - 1] == 'a' || word[stem_len - 1] == 'i') &&
-				has_vowel(word, stem_len - 1))
-				return stem_len - 1;
-			return stem_len;
+			return result;
 		}
 	}
+
+	for (i = 0; i < N_FINAL_SUFFIXES; i++)
+	{
+		const StemRule *rule = &rules[final_suffixes[i].rule];
+		int		suffix_len = (int) strlen(final_suffixes[i].suffix);
+		int		stem_len = word_len - suffix_len;
+		int		result;
+
+		if (tried[final_suffixes[i].rule] || stem_len <= 0 ||
+			!ends_with(word, word_len, final_suffixes[i].suffix, suffix_len) ||
+			!stem_matches(word, stem_len, rule))
+			continue;
+		tried[final_suffixes[i].rule] = true;
+		if (!valid_stem(word, stem_len))
+			continue;
+		result = finish_strip(word, word_len, suffix_len, rule);
+		if (result < 0)
+			continue;
+		*p_ending_len = suffix_len;
+		*p_word_class = rule->word_class;
+		return result;
+	}
+
 	*p_ending_len = 0;
 	*p_word_class = WC_NONE;
 	return word_len;	/* no rule fired */

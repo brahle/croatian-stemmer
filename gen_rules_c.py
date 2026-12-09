@@ -285,6 +285,24 @@ def main() -> None:
         )
     lines.append("};")
     lines.append("")
+
+    # The final group (Python stemmer._FINAL_SUFFIXES): every suffix of the
+    # rules from the first catch-all on, longest first (by codepoints, as
+    # Python's len), ties in rule order.
+    first_final = next(i for i, rule in enumerate(_RULES) if rule.word_class == "catch-all")
+    final = sorted(
+        ((suffix, i) for i, rule in enumerate(_RULES) if i >= first_final
+         for suffix in dict.fromkeys(rule.suffixes.split("|"))),
+        key=lambda item: -len(item[0]),
+    )
+    lines.append(f"#define FIRST_FINAL_RULE {first_final}")
+    lines.append(f"#define N_FINAL_SUFFIXES {len(final)}")
+    lines.append("typedef struct { const char *suffix; int rule; } FinalSuffix;")
+    lines.append("static const FinalSuffix final_suffixes[N_FINAL_SUFFIXES] = {")
+    for suffix, i in final:
+        lines.append(f"    {{{c_string(suffix)}, {i}}},")
+    lines.append("};")
+    lines.append("")
     lines.append("#endif /* CROATIAN_STEMMER_RULES_H */")
 
     with open(OUTPUT, "w", encoding="utf-8") as f:
