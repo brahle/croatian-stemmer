@@ -611,6 +611,14 @@ stem_matches(const char *stem, int stem_len, const StemRule *rule)
 	return false;
 }
 
+/* Verb and l-participle rules: their thematic endings are verbal. */
+static bool
+is_verb_class(int word_class)
+{
+	return word_class == WC_VERB_A || word_class == WC_VERB_I ||
+		word_class == WC_VERB_E || word_class == WC_L_PARTICIPLE;
+}
+
 /* A verb root before a derivational suffix: three letters and a vowel. */
 static bool
 is_root(const char *stem, int stem_len)
@@ -625,13 +633,13 @@ is_root(const char *stem, int stem_len)
  *   lazy    .+?  → descending byte length (first match = shortest stem)
  *
  * The stem is word[0:returned length], except that the thematic-vowel and
- * -ova-/-iva-/-uj- steps may rewrite its tail in place. *p_has_ending says
- * whether the matched rule removed a non-empty ending (Python
- * _Stripped.ending) and *p_word_class the rule's WC_* word class (WC_NONE
- * when no rule fired).
+ * -ova-/-iva-/-uj- steps may rewrite its tail in place. *p_ending_len is
+ * the byte length of the ending the matched rule removed, the last bytes of
+ * the word as passed in (Python _Stripped.ending), and *p_word_class the
+ * rule's WC_* word class (WC_NONE when no rule fired).
  */
 static int
-strip_suffixes_inplace(char *word, int word_len, bool *p_has_ending,
+strip_suffixes_inplace(char *word, int word_len, int *p_ending_len,
 					   int *p_word_class)
 {
 	int	i;
@@ -676,7 +684,7 @@ strip_suffixes_inplace(char *word, int word_len, bool *p_has_ending,
 			 * (radi -> rad, gleda -> gled). Drop it so they agree. Only
 			 * non-catch-all rules with a verbal ending count.
 			 */
-			verbal = rule->word_class != WC_CATCH_ALL &&
+			verbal = is_verb_class(rule->word_class) &&
 				in_string_set(word + stem_len, suffix_len, thematic_endings);
 
 			/*
@@ -689,7 +697,7 @@ strip_suffixes_inplace(char *word, int word_len, bool *p_has_ending,
 				!has_vowel(word, codepoint_from_end(word, stem_len, 1)))
 				break;
 
-			*p_has_ending = suffix_len > 0;
+			*p_ending_len = suffix_len;
 			*p_word_class = rule->word_class;
 
 			/*
@@ -721,7 +729,7 @@ strip_suffixes_inplace(char *word, int word_len, bool *p_has_ending,
 			return stem_len;
 		}
 	}
-	*p_has_ending = false;
+	*p_ending_len = 0;
 	*p_word_class = WC_NONE;
 	return word_len;	/* no rule fired */
 }
@@ -776,22 +784,6 @@ static const char *const present_endings[] = {
 };
 
 /*
- * Python's `transformed[len(stemmed):]`: the part of the transformed word
- * past the stem's codepoint length. The stem may have been rewritten, so
- * this slices by count, not by matching the stem as a prefix.
- */
-static const char *
-transformed_rest(const char *transformed, int trans_len,
-				 const char *stem, int stem_len, int *p_rest_len)
-{
-	int	off = codepoint_offset(transformed, trans_len,
-								   utf8_cplen(stem, stem_len));
-
-	*p_rest_len = trans_len - off;
-	return transformed + off;
-}
-
-/*
  * Reverse a stem-final alternation: the first `from` the stem ends with is
  * replaced by `to` if the candidate has a vowel and more than one codepoint.
  * Returns true if the stem changed; on a match with an invalid candidate the
@@ -826,16 +818,16 @@ reverse_alternation(char *stem, int *p_len,
 
 /*
  * The post-stemming chain of Python _stem_word, applied to the stem in
- * place. `transformed` is the word after transformations (some steps look
- * at the ending that was stripped).
+ * place. `ending` is the ending the rule or the -je- theme removed
+ * (ending_len bytes, possibly none) and word_class the rule's class.
  */
 static void
-apply_post_processing(char *stem, int *p_len, bool has_ending, int word_class,
-					  const char *transformed, int trans_len)
+apply_post_processing(char *stem, int *p_len, const char *ending,
+					  int ending_len, int word_class)
 {
 	int		len = *p_len;
-	int		rest_len;
-	const char *rest;
+	bool	has_ending = ending_len > 0;
+	bool	participle = false;
 
 	/*
 	 * -ići compounds (doći, proći, naći, poći, izaći): the l-participle and
@@ -960,22 +952,24 @@ apply_post_processing(char *stem, int *p_len, bool has_ending, int word_class,
 
 				if (utf8_cplen(stem, keep) + utf8_cplen(root, (int) strlen(root)) > 2 &&
 					candidate_has_vowel(stem, keep, root))
+				{
 					replace_tail(stem, &len, e_len, root);
+					participle = true;
+				}
 				break;
 			}
 		}
 	}
 
-	rest = transformed_rest(transformed, trans_len, stem, len, &rest_len);
-
 	/*
 	 * -stati verbs build the present on -stan- (posta-n-e, osta-n-u), which
 	 * the -an noun rule hands over as postan; drop -an to meet posta-la.
-	 * Only with a present-tense ending: bare koristan/bolestan are
-	 * adjectives.
+	 * Only with a present-tense ending on the stripped stem itself: bare
+	 * koristan/bolestan are adjectives, and nastanjen-e is a participle.
 	 */
 	if (ends_with(stem, len, "stan", 4) && utf8_cplen(stem, len) > 4 &&
-		in_string_set(rest, rest_len, present_endings) &&
+		!participle &&
+		in_string_set(ending, ending_len, present_endings) &&
 		has_vowel(stem, len - 2))
 		replace_tail(stem, &len, 2, "");
 
@@ -994,7 +988,7 @@ apply_post_processing(char *stem, int *p_len, bool has_ending, int word_class,
 	 * in strip_suffixes_inplace(). The bare form stays with fleeting-a.
 	 */
 	else if ((ends_with(stem, len, "ivan", 4) || ends_with(stem, len, "ovan", 4)) &&
-			 utf8_cplen(stem, len) > 6 && rest_len > 0)
+			 utf8_cplen(stem, len) > 6 && has_ending)
 		replace_tail(stem, &len, 4, "iv");
 
 	/*
@@ -1006,7 +1000,7 @@ apply_post_processing(char *stem, int *p_len, bool has_ending, int word_class,
 			  ends_with_str(stem, len, "čan") || ends_with_str(stem, len, "ćan") ||
 			  ends_with_str(stem, len, "žan") || ends_with_str(stem, len, "šan") ||
 			  ends_with_str(stem, len, "han")) &&
-			 utf8_cplen(stem, len) > 5 && rest_len > 0)
+			 utf8_cplen(stem, len) > 5 && has_ending)
 		replace_tail(stem, &len, 2, "");
 
 	/*
@@ -1081,7 +1075,7 @@ stem_word_inner(const char *word, int word_len, int *p_len)
 	char   *stem;
 	int		trans_len;
 	int		stem_len;
-	bool	has_ending;
+	int		ending_len;
 	int		word_class;
 
 	if (!transformed)
@@ -1096,17 +1090,17 @@ stem_word_inner(const char *word, int word_len, int *p_len)
 	}
 	memcpy(stem, transformed, trans_len + 1);
 
-	/* The -je- theme always strips a non-empty verbal ending. */
-	has_ending = true;
 	word_class = WC_VERB_E;
 	stem_len = strip_je_theme(stem, trans_len);
-	if (stem_len < 0)
-		stem_len = strip_suffixes_inplace(stem, trans_len, &has_ending,
+	if (stem_len >= 0)
+		ending_len = trans_len - stem_len;
+	else
+		stem_len = strip_suffixes_inplace(stem, trans_len, &ending_len,
 										  &word_class);
 	stem[stem_len] = '\0';
 
-	apply_post_processing(stem, &stem_len, has_ending, word_class,
-						  transformed, trans_len);
+	apply_post_processing(stem, &stem_len, transformed + trans_len - ending_len,
+						  ending_len, word_class);
 	free(transformed);
 
 	*p_len = stem_len;

@@ -8,7 +8,8 @@ Rule-Based Stemmer" — Ljubešić, Boras & Kubelka (2007).
 import re
 from typing import NamedTuple
 
-from .rules import _RULES, CATCH_ALL, STOP_WORDS, TRANSFORMATIONS, VERB_E, WORD_PATTERNS
+from .rules import _RULES, CATCH_ALL, L_PARTICIPLE, STOP_WORDS, TRANSFORMATIONS, VERB_A, VERB_E, VERB_I, WORD_PATTERNS
+_VERB_CLASSES = frozenset({VERB_A, VERB_I, VERB_E, L_PARTICIPLE})
 
 # Syllabic r stands between consonants (trg, krv, prst, crkva) or starts
 # the word before a consonant (rđa). A stem-final r after a consonant
@@ -120,7 +121,7 @@ def _strip_suffixes(word: str) -> _Stripped:
             # gleda-ti) while the bare forms lose it to the catch-all
             # (radi -> rad, gleda -> gled). Drop it so they agree.
             catch_all = rule.word_class == CATCH_ALL
-            verbal = not catch_all and ending in _THEMATIC_ENDINGS
+            verbal = rule.word_class in _VERB_CLASSES and ending in _THEMATIC_ENDINGS
             # The short infinitive -t (gleda-t, radi-t) needs a root
             # syllable before the thematic vowel: in brat and vrat the r
             # before -at is not syllabic, so -t is not an ending.
@@ -318,9 +319,11 @@ def _stem_word(word: str) -> str:
 
     # -stati verbs build the present on -stan- (posta-n-e, osta-n-u), which
     # the -an noun rule hands over as postan; drop -an to meet posta-la.
-    # Only with a present-tense ending: bare koristan/bolestan are adjectives.
+    # Only with a present-tense ending on the stripped stem itself: bare
+    # koristan/bolestan are adjectives, and nastanjen-e is a participle.
     if (stemmed.endswith("stan") and len(stemmed) > 4
-            and transformed[len(stemmed):] in _PRESENT_ENDINGS
+            and participle is None
+            and stripped.ending in _PRESENT_ENDINGS
             and _has_vowel(stemmed[:-2])):
         stemmed = stemmed[:-2]
     # -irati verbs form their participle in -iran (organiziran, planiran);
@@ -335,11 +338,11 @@ def _stem_word(word: str) -> str:
     # -ovati/-ivati participles (očekivana, imenovanog) join the -iv stem
     # that results.tsv #89 gives these verbs.
     elif (stemmed.endswith(("ivan", "ovan")) and len(stemmed) > 6
-            and transformed[len(stemmed):]):
+            and stripped.ending):
         stemmed = stemmed[:-4] + "iv"
     elif (stemmed.endswith(("san", "zan", "čan", "ćan", "žan", "šan", "han"))
             and len(stemmed) > 5
-            and transformed[len(stemmed):]):
+            and stripped.ending):
         stemmed = stemmed[:-2]
     elif stemmed.endswith("an") and len(stemmed) > 3:
         before_a = stemmed[-3]
