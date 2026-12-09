@@ -11,18 +11,19 @@
  *  2. Optional naj- superlative prefix peel (regular -ij comparative case
  *     forms stem the positive; otherwise a fallback path)
  *  3. Per word (stem_word_inner, Python _stem_word):
- *     a. morphophonological transformations
+ *     a. morphophonological transformations (longest match first)
  *     b. the -je-/-ije- verb theme with its ending (class-checked), else
  *        suffix stripping via ordered rules (greedy + non-greedy) with
- *        thematic-vowel and -ova-/-iva-/-uj- normalization
+ *        thematic-vowel and -ova-/-iva-/-uj- normalization; the rule's
+ *        word class and removed ending go to the later steps
  *     c. post-stemming clean-up: -ići compound -šl- -> -đ-, comparative
- *        -ij, fleeting a in -ak/-ac, -dak/-tk, -kš/-pš comparatives, velar
- *        -gn presents, passive-participle jotation reversal,
- *        -stan/-iran/-ivan/participle -an and fleeting-a -an, monosyllabic
+ *        -ij, -kš/-pš comparatives, velar -gn presents, passive-participle
+ *        jotation reversal, -stan/-iran/-ivan/participle -an, monosyllabic
  *        -ov/-ev plural, cluster jotation reversal (no single-consonant
  *        depalatalization)
  *  4. Terminal-i normalization for -ih adjective inputs
- *  5. Final fleeting a in -tar/-bar/-dar and fleeting -ao (Python _fleeting_ar)
+ *  5. The fleeting-a normalizer: -ak, -ac, -dak/-tk, -an, -tar/-bar/-dar
+ *     and -ao (Python _fleeting_a)
  *
  * All lengths compared against Python's len() are codepoint counts; buffers
  * are indexed by byte. Every post-stemming step only shortens the stem (or
@@ -611,6 +612,14 @@ stem_matches(const char *stem, int stem_len, const StemRule *rule)
 	return false;
 }
 
+/* Verb and l-participle rules: their thematic endings are verbal. */
+static bool
+is_verb_class(int word_class)
+{
+	return word_class == WC_VERB_A || word_class == WC_VERB_I ||
+		word_class == WC_VERB_E || word_class == WC_L_PARTICIPLE;
+}
+
 /* A verb root before a derivational suffix: three letters and a vowel. */
 static bool
 is_root(const char *stem, int stem_len)
@@ -619,105 +628,151 @@ is_root(const char *stem, int stem_len)
 }
 
 /*
- * Iterate through rules in declared order; within each rule, suffixes are
- * already sorted by gen_rules_c.py to match Python regex greediness:
- *   greedy  .+   → ascending byte length (first match = longest stem)
- *   lazy    .+?  → descending byte length (first match = shortest stem)
- *
- * The stem is word[0:returned length], except that the thematic-vowel and
- * -ova-/-iva-/-uj- steps may rewrite its tail in place. *p_has_ending says
- * whether the matched rule removed a non-empty ending (Python
- * _Stripped.ending).
+ * The stem rule `rule` leaves when it removes the last suffix_len bytes of
+ * word (Python _finish_strip): the thematic-vowel and -ova-/-iva-/-uj-
+ * steps may rewrite the stem's tail in place. Returns the stem's byte
+ * length, or -1 if the rule does not apply after all (a short infinitive
+ * -t after a vowelless root).
  */
 static int
-strip_suffixes_inplace(char *word, int word_len, bool *p_has_ending)
+finish_strip(char *word, int word_len, int suffix_len, const StemRule *rule)
 {
-	int	i;
+	int		stem_len = word_len - suffix_len;
+	int		stem_cp = utf8_cplen(word, stem_len);
+	bool	verbal;
 
-	for (i = 0; i < N_RULES; i++)
+	/*
+	 * Thematic vowel: verb rules keep it on the stem (radi-la, gleda-ti)
+	 * while the bare forms lose it to the catch-all (radi -> rad, gleda ->
+	 * gled). Drop it so they agree. Only verb and l-participle rules with a
+	 * verbal ending count.
+	 */
+	verbal = is_verb_class(rule->word_class) &&
+		in_string_set(word + stem_len, suffix_len, thematic_endings);
+
+	/*
+	 * The short infinitive -t (gleda-t, radi-t) needs a root syllable
+	 * before the thematic vowel: in brat and vrat the r before -at is not
+	 * syllabic, so -t is not an ending.
+	 */
+	if (verbal && suffix_len == 1 && word[stem_len] == 't' &&
+		!has_vowel(word, codepoint_from_end(word, stem_len, 1)))
+		return -1;
+
+	/*
+	 * -ovati/-ivati verbs: the infinitive stem -ova-/-iva- alternates with
+	 * the present -uj- (djelova-ti/djeluj-e, pokaziva-ti/pokazuj-e). Map
+	 * all three to one -iv stem. The root before the suffix needs three
+	 * letters and a vowel of its own: in struj-a the -uj- is part of the
+	 * root.
+	 */
+	if (verbal &&
+		(ends_with(word, stem_len, "ova", 3) ||
+		 ends_with(word, stem_len, "iva", 3)) &&
+		is_root(word, stem_len - 3))
+	{
+		replace_tail(word, &stem_len, 3, "iv");
+		return stem_len;
+	}
+	if (ends_with(word, stem_len, "uj", 2) &&
+		rule->word_class != WC_CATCH_ALL &&
+		is_root(word, stem_len - 2))
+	{
+		replace_tail(word, &stem_len, 2, "iv");
+		return stem_len;
+	}
+	if (verbal && stem_cp > 3 &&
+		(word[stem_len - 1] == 'a' || word[stem_len - 1] == 'i') &&
+		has_vowel(word, stem_len - 1))
+		return stem_len - 1;
+	return stem_len;
+}
+
+/* A valid stem: more than one codepoint and a vowel (Python's gate). */
+static bool
+valid_stem(const char *word, int stem_len)
+{
+	return stem_len > 0 && utf8_cplen(word, stem_len) > 1 &&
+		has_vowel(word, stem_len);
+}
+
+/*
+ * Rules before FIRST_FINAL_RULE run in declared order; within each rule,
+ * suffixes are sorted by gen_rules_c.py to match Python regex greediness
+ * (greedy `.+`: ascending byte length, so the first match is the longest
+ * stem). The regex picks exactly one (stem, suffix) split per rule and the
+ * validity gate applies once: if it fails, the whole rule is abandoned.
+ *
+ * The rules from FIRST_FINAL_RULE on (the catch-alls and the adjective
+ * rules among them) form the final group, tried through final_suffixes:
+ * every suffix of the group, longest first. Each rule still gets one try,
+ * at its longest suffix that fits.
+ *
+ * The stem is word[0:returned length], except that finish_strip may
+ * rewrite its tail in place. *p_ending_len is the byte length of the
+ * ending removed, the last bytes of the word as passed in (Python
+ * _Stripped.ending), and *p_word_class the rule's WC_* word class (WC_NONE
+ * when no rule fired).
+ */
+static int
+strip_suffixes_inplace(char *word, int word_len, int *p_ending_len,
+					   int *p_word_class)
+{
+	bool	tried[N_RULES] = {false};
+	int		i;
+
+	for (i = 0; i < FIRST_FINAL_RULE; i++)
 	{
 		const StemRule *rule = &rules[i];
 		int	j;
 
-		/*
-		 * Mirror Python's `^(stem)(s1|s2|...)$` semantics: the regex picks
-		 * exactly one (stem, suffix) split per rule (the regex's first match
-		 * in greedy/non-greedy order), then the outer code applies the
-		 * validity check once. If validity fails the whole rule is abandoned
-		 * — we do NOT keep trying shorter/different suffixes within the rule.
-		 */
 		for (j = 0; j < rule->n_suffixes; j++)
 		{
-			int		suffix_len = (int) strlen(rule->suffixes[j]);
-			int		stem_len;
-			int		stem_cp;
-			bool	verbal;
+			int	suffix_len = (int) strlen(rule->suffixes[j]);
+			int	stem_len = word_len - suffix_len;
+			int	result;
 
-			if (!ends_with(word, word_len, rule->suffixes[j], suffix_len))
+			if (stem_len <= 0 ||
+				!ends_with(word, word_len, rule->suffixes[j], suffix_len) ||
+				!stem_matches(word, stem_len, rule))
 				continue;
 
-			stem_len = word_len - suffix_len;
-			if (stem_len <= 0)
-				continue;
-
-			if (!stem_matches(word, stem_len, rule))
-				continue;
-
-			/* Found the rule's regex match — validity gate applies once. */
-			stem_cp = utf8_cplen(word, stem_len);
-			if (!(stem_cp > 1 && has_vowel(word, stem_len)))
-				break;	/* abandon rule, mirror Python's `re.match` semantics */
-
-			/*
-			 * Thematic vowel: verb rules keep it on the stem (radi-la,
-			 * gleda-ti) while the bare forms lose it to the catch-all
-			 * (radi -> rad, gleda -> gled). Drop it so they agree. Only
-			 * non-catch-all rules with a verbal ending count.
-			 */
-			verbal = !rule->lazy &&
-				in_string_set(word + stem_len, suffix_len, thematic_endings);
-
-			/*
-			 * The short infinitive -t (gleda-t, radi-t) needs a root
-			 * syllable before the thematic vowel: in brat and vrat the r
-			 * before -at is not syllabic, so -t is not an ending. Python
-			 * moves on to the next rule.
-			 */
-			if (verbal && suffix_len == 1 && word[stem_len] == 't' &&
-				!has_vowel(word, codepoint_from_end(word, stem_len, 1)))
+			/* Found the rule's regex match: validity gate applies once. */
+			if (!valid_stem(word, stem_len))
 				break;
-
-			*p_has_ending = suffix_len > 0;
-
-			/*
-			 * -ovati/-ivati verbs: the infinitive stem -ova-/-iva-
-			 * alternates with the present -uj- (djelova-ti/djeluj-e,
-			 * pokaziva-ti/pokazuj-e). Map all three to one -iv stem. The
-			 * root before the suffix needs three letters and a vowel of
-			 * its own: in struj-a the -uj- is part of the root.
-			 */
-			if (verbal &&
-				(ends_with(word, stem_len, "ova", 3) ||
-				 ends_with(word, stem_len, "iva", 3)) &&
-				is_root(word, stem_len - 3))
-			{
-				replace_tail(word, &stem_len, 3, "iv");
-				return stem_len;
-			}
-			if (ends_with(word, stem_len, "uj", 2) && !rule->lazy &&
-				is_root(word, stem_len - 2))
-			{
-				replace_tail(word, &stem_len, 2, "iv");
-				return stem_len;
-			}
-			if (verbal && stem_cp > 3 &&
-				(word[stem_len - 1] == 'a' || word[stem_len - 1] == 'i') &&
-				has_vowel(word, stem_len - 1))
-				return stem_len - 1;
-			return stem_len;
+			result = finish_strip(word, word_len, suffix_len, rule);
+			if (result < 0)
+				break;
+			*p_ending_len = suffix_len;
+			*p_word_class = rule->word_class;
+			return result;
 		}
 	}
-	*p_has_ending = false;
+
+	for (i = 0; i < N_FINAL_SUFFIXES; i++)
+	{
+		const StemRule *rule = &rules[final_suffixes[i].rule];
+		int		suffix_len = (int) strlen(final_suffixes[i].suffix);
+		int		stem_len = word_len - suffix_len;
+		int		result;
+
+		if (tried[final_suffixes[i].rule] || stem_len <= 0 ||
+			!ends_with(word, word_len, final_suffixes[i].suffix, suffix_len) ||
+			!stem_matches(word, stem_len, rule))
+			continue;
+		tried[final_suffixes[i].rule] = true;
+		if (!valid_stem(word, stem_len))
+			continue;
+		result = finish_strip(word, word_len, suffix_len, rule);
+		if (result < 0)
+			continue;
+		*p_ending_len = suffix_len;
+		*p_word_class = rule->word_class;
+		return result;
+	}
+
+	*p_ending_len = 0;
+	*p_word_class = WC_NONE;
 	return word_len;	/* no rule fired */
 }
 
@@ -730,6 +785,11 @@ strip_suffixes_inplace(char *word, int word_len, bool *p_has_ending)
  * (objav-iti -> objavlj-en, učin-iti -> učinj-en, vrat-iti -> vrać-en,
  * izgrad-iti -> izgrađ-en). The first matching ending wins.
  */
+/* Participle endings after a one-syllable vowel root (ubijen, obuven). */
+static const char *const vowel_root_participle[] = {
+	"iven", "uven", "bijen", "vijen", NULL
+};
+
 static const struct
 {
 	const char *ending;
@@ -771,22 +831,6 @@ static const char *const present_endings[] = {
 };
 
 /*
- * Python's `transformed[len(stemmed):]`: the part of the transformed word
- * past the stem's codepoint length. The stem may have been rewritten, so
- * this slices by count, not by matching the stem as a prefix.
- */
-static const char *
-transformed_rest(const char *transformed, int trans_len,
-				 const char *stem, int stem_len, int *p_rest_len)
-{
-	int	off = codepoint_offset(transformed, trans_len,
-								   utf8_cplen(stem, stem_len));
-
-	*p_rest_len = trans_len - off;
-	return transformed + off;
-}
-
-/*
  * Reverse a stem-final alternation: the first `from` the stem ends with is
  * replaced by `to` if the candidate has a vowel and more than one codepoint.
  * Returns true if the stem changed; on a match with an invalid candidate the
@@ -821,16 +865,16 @@ reverse_alternation(char *stem, int *p_len,
 
 /*
  * The post-stemming chain of Python _stem_word, applied to the stem in
- * place. `transformed` is the word after transformations (some steps look
- * at the ending that was stripped).
+ * place. `ending` is the ending the rule or the -je- theme removed
+ * (ending_len bytes, possibly none).
  */
 static void
-apply_post_processing(char *stem, int *p_len, bool has_ending,
-					  const char *transformed, int trans_len)
+apply_post_processing(char *stem, int *p_len, const char *ending,
+					  int ending_len)
 {
 	int		len = *p_len;
-	int		rest_len;
-	const char *rest;
+	bool	has_ending = ending_len > 0;
+	bool	participle = false;
 
 	/*
 	 * -ići compounds (doći, proći, naći, poći, izaći): the l-participle and
@@ -855,72 +899,6 @@ apply_post_processing(char *stem, int *p_len, bool has_ending,
 		!codepoint_in(stem, len, 3, "cčćđfghjkszšž") &&
 		has_vowel(stem, len - 2))
 		replace_tail(stem, &len, 2, "");
-
-	/*
-	 * Fleeting a in -ak: postupak/postupka/postupaka, odlazak/odlaska. Drop
-	 * the a and devoice the consonant before k as the oblique forms do.
-	 * Stems with a stable a (korak/koraka) get the same -Ck stem in every
-	 * form, so nothing splits. -dak/-tak are left to the -dak/-tk steps.
-	 * The vowel check judges a syllabic r by the whole candidate (cvr-čak);
-	 * devoicing keeps a consonant a consonant, so the stem itself serves.
-	 */
-	if (utf8_cplen(stem, len) > 4 && ends_with(stem, len, "ak", 2) &&
-		!codepoint_in(stem, len, 3, "aeioudt"))
-	{
-		int	c_off = codepoint_from_end(stem, len, 3);
-
-		if (has_vowel_in(stem, c_off, len))
-		{
-			static const char *const devoice[][2] = {
-				{"z", "s"}, {"ž", "š"}, {"b", "p"}, {"g", "k"},
-			};
-			const char *voiceless = NULL;
-			size_t	k;
-
-			for (k = 0; k < sizeof(devoice) / sizeof(devoice[0]); k++)
-			{
-				if (ends_with_str(stem, len - 2, devoice[k][0]))
-					voiceless = devoice[k][1];
-			}
-			if (voiceless)
-			{
-				/* Voiced and voiceless pairs have the same byte length. */
-				memcpy(stem + c_off, voiceless, strlen(voiceless));
-			}
-			replace_tail(stem, &len, 2, "k");
-		}
-	}
-
-	/*
-	 * Fleeting a in -ac nouns (kupac/kupca/kupci, stranac, borac): the
-	 * nominative and genitive plural keep the a that the other forms lose.
-	 * Generalizes the v0.1 -nac/-mac/-vac/-rac/... transformations.
-	 */
-	if (utf8_cplen(stem, len) > 4 && ends_with(stem, len, "ac", 2) &&
-		!last_codepoint_is_ascii_vowel(stem, len - 2) &&
-		has_vowel_before(stem, len, 3))
-		replace_tail(stem, &len, 2, "c");
-
-	/*
-	 * -dak nouns alternate like -tak ones: the oblique forms devoice the d
-	 * before k (pogodak/pogotka, napredak/napretka, dohodak/dohotka) and
-	 * the plural drops it (pogoci). Read vowel + dak as vowel + tk. The
-	 * short -dak stems the -aci plural of -datak nouns leaves (podak from
-	 * podaci, zadak, dodak) already match the -tk step's output and are
-	 * untouched.
-	 */
-	if (utf8_cplen(stem, len) > 5 && ends_with(stem, len, "dak", 3) &&
-		codepoint_in(stem, len, 4, "aeiou"))
-		replace_tail(stem, &len, 3, "tk");
-
-	/*
-	 * -tak nouns lose the t before the plural -ci (podatak/podatka/podaci,
-	 * trenutak/trenuci, gubitak/gubici); a vowel + tk stem drops the t to
-	 * meet the plural.
-	 */
-	if (utf8_cplen(stem, len) > 5 && ends_with(stem, len, "tk", 2) &&
-		last_codepoint_is_ascii_vowel(stem, len - 2))
-		replace_tail(stem, &len, 2, "k");
 
 	/* Comparatives in -š- after k/p (lak-š-i, mek-š-i, ljep-š-i). */
 	if ((ends_with_str(stem, len, "kš") || ends_with_str(stem, len, "pš")) &&
@@ -955,22 +933,37 @@ apply_post_processing(char *stem, int *p_len, bool has_ending,
 
 				if (utf8_cplen(stem, keep) + utf8_cplen(root, (int) strlen(root)) > 2 &&
 					candidate_has_vowel(stem, keep, root))
+				{
 					replace_tail(stem, &len, e_len, root);
+					participle = true;
+				}
+				/*
+				 * A one-syllable vowel root (u-bi-ti, o-bu-ti) keeps its
+				 * vowel: drop only the inserted -j-/-v- and -en (ubijen ->
+				 * ubi, like ubiti/ubio; obuven -> obu, like obuo).
+				 */
+				else if (in_string_set(ending, (int) strlen(ending),
+									   vowel_root_participle) &&
+						 utf8_cplen(stem, len) - 3 > 2 &&
+						 has_vowel(stem, len - 3))
+				{
+					replace_tail(stem, &len, 3, "");
+					participle = true;
+				}
 				break;
 			}
 		}
 	}
 
-	rest = transformed_rest(transformed, trans_len, stem, len, &rest_len);
-
 	/*
 	 * -stati verbs build the present on -stan- (posta-n-e, osta-n-u), which
 	 * the -an noun rule hands over as postan; drop -an to meet posta-la.
-	 * Only with a present-tense ending: bare koristan/bolestan are
-	 * adjectives.
+	 * Only with a present-tense ending on the stripped stem itself: bare
+	 * koristan/bolestan are adjectives, and nastanjen-e is a participle.
 	 */
 	if (ends_with(stem, len, "stan", 4) && utf8_cplen(stem, len) > 4 &&
-		in_string_set(rest, rest_len, present_endings) &&
+		!participle &&
+		in_string_set(ending, ending_len, present_endings) &&
 		has_vowel(stem, len - 2))
 		replace_tail(stem, &len, 2, "");
 
@@ -989,7 +982,7 @@ apply_post_processing(char *stem, int *p_len, bool has_ending,
 	 * in strip_suffixes_inplace(). The bare form stays with fleeting-a.
 	 */
 	else if ((ends_with(stem, len, "ivan", 4) || ends_with(stem, len, "ovan", 4)) &&
-			 utf8_cplen(stem, len) > 6 && rest_len > 0)
+			 utf8_cplen(stem, len) > 6 && has_ending)
 		replace_tail(stem, &len, 4, "iv");
 
 	/*
@@ -1001,28 +994,9 @@ apply_post_processing(char *stem, int *p_len, bool has_ending,
 			  ends_with_str(stem, len, "čan") || ends_with_str(stem, len, "ćan") ||
 			  ends_with_str(stem, len, "žan") || ends_with_str(stem, len, "šan") ||
 			  ends_with_str(stem, len, "han")) &&
-			 utf8_cplen(stem, len) > 5 && rest_len > 0)
+			 utf8_cplen(stem, len) > 5 &&
+			 (has_ending || ends_with_str(stem, len, "isan")))
 		replace_tail(stem, &len, 2, "");
-
-	/*
-	 * Fleeting-a removal: Croatian nominative masculine forms insert an "a"
-	 * between consonant clusters (e.g., važan/važna, slobodan/slobodna).
-	 * Remove it to unify with oblique forms that lack the fleeting vowel.
-	 * -stan adjectives also lose the t in the oblique forms
-	 * (koristan/korisna, svjestan/svjesna, izvrstan/izvrsna).
-	 */
-	else if (ends_with(stem, len, "an", 2) && utf8_cplen(stem, len) > 3 &&
-			 !last_codepoint_is_ascii_vowel(stem, len - 2))
-	{
-		bool	stan = ends_with(stem, len - 2, "st", 2);
-		const char *tail = stan ? "sn" : "n";	/* -stan -> -sn, -Can -> -Cn */
-		int		cut = stan ? 4 : 2;
-		int		keep = len - cut;
-
-		if (candidate_has_vowel(stem, keep, tail) &&
-			utf8_cplen(stem, keep) + (int) strlen(tail) > 1)
-			replace_tail(stem, &len, cut, tail);
-	}
 
 	/*
 	 * Plural -ov-/-ev- extension: monosyllabic masculine nouns add -ov-
@@ -1070,13 +1044,14 @@ apply_post_processing(char *stem, int *p_len, bool has_ending,
  * Returns malloc'd stem and writes its byte length into *p_len.
  */
 static char *
-stem_word_inner(const char *word, int word_len, int *p_len)
+stem_word_inner(const char *word, int word_len, int *p_len, int *p_word_class)
 {
 	char   *transformed = apply_transforms(word, word_len);
 	char   *stem;
 	int		trans_len;
 	int		stem_len;
-	bool	has_ending;
+	int		ending_len;
+	int		word_class;
 
 	if (!transformed)
 		return NULL;
@@ -1090,17 +1065,21 @@ stem_word_inner(const char *word, int word_len, int *p_len)
 	}
 	memcpy(stem, transformed, trans_len + 1);
 
-	/* The -je- theme always strips a non-empty verbal ending. */
-	has_ending = true;
+	word_class = WC_VERB_E;
 	stem_len = strip_je_theme(stem, trans_len);
-	if (stem_len < 0)
-		stem_len = strip_suffixes_inplace(stem, trans_len, &has_ending);
+	if (stem_len >= 0)
+		ending_len = trans_len - stem_len;
+	else
+		stem_len = strip_suffixes_inplace(stem, trans_len, &ending_len,
+										  &word_class);
 	stem[stem_len] = '\0';
 
-	apply_post_processing(stem, &stem_len, has_ending, transformed, trans_len);
+	apply_post_processing(stem, &stem_len, transformed + trans_len - ending_len,
+						  ending_len);
 	free(transformed);
 
 	*p_len = stem_len;
+	*p_word_class = word_class;
 	return stem;
 }
 
@@ -1156,7 +1135,9 @@ static char *
 normalize_terminal_i_case(const char *word, int word_len,
 						  const char *stem, int stem_len)
 {
+	/* In -enih the i is the participle's root vowel (ubijenih -> ubi). */
 	if (ends_with(word, word_len, "ih", 2) &&
+		!ends_with(word, word_len, "enih", 4) &&
 		stem_len > 0 && stem[stem_len - 1] == 'i' &&
 		utf8_cplen(stem, stem_len) > 2)
 	{
@@ -1187,29 +1168,102 @@ normalize_terminal_i_case(const char *word, int word_len,
 }
 
 /* ------------------------------------------------------------------ */
-/*  Phase 4: final fleeting-a normalization                           */
+/*  Phase 4: the fleeting-a normalizer                                */
 /* ------------------------------------------------------------------ */
 
 /*
- * Python _fleeting_ar, applied in place to every non-stop-word stem.
- *
- * Fleeting a in -tar/-bar/-dar: metar/metra, dobar/dobra, Zadar/Zadra. The
- * nominative keeps the a that the other forms lose. Applied to every stem,
- * a stable-a word (kadar/kadra aside) gets the same -tr/-br/-dr stem in all
- * its forms, so it does not split.
- *
- * Fleeting -ao: posao/posla, topao/topla, misao/misli, okrugao/okrugla.
- * The masculine loses the l (pos-a-o -> pos), the other forms keep it after
- * a consonant (posl-a). Drop a stem-final l after a consonant so both meet;
- * a-verb participles (čeka-la) have a vowel before the l.
+ * Python _fleeting_a, applied in place to every non-stop-word stem: the one
+ * place that drops the fleeting a. Masculine nominatives (and genitive
+ * plurals) put an a into the stem's final cluster that every other form
+ * lacks: postupak/postupka, kupac/kupca, važan/važna, metar/metra,
+ * posao/posla. A word with a stable a (korak/koraka, plan/plana) gets the
+ * same stem in all its forms, so it does not split.
  */
 static void
-fleeting_ar(char *stem)
+fleeting_a(char *stem, int word_class)
 {
 	int	len = (int) strlen(stem);
-	int	cp = utf8_cplen(stem, len);
 
-	if (cp > 4 &&
+	/*
+	 * -Cak: drop the a and devoice the consonant before k as the oblique
+	 * forms do (odlazak/odlaska, petak/petka). Vowel + tak then goes on to
+	 * the -tk step, unless a verb rule left it (potak-ao, pretak-ati); after
+	 * a consonant -tak keeps its a (the -aci plural nedostaci reads as
+	 * nedostak). -dak (pogodak/pogotka) is read as -tk. The vowel check
+	 * judges a syllabic r by the whole candidate (cvr-čak); devoicing keeps
+	 * a consonant a consonant, so the stem itself serves.
+	 */
+	if (utf8_cplen(stem, len) > 4 && ends_with(stem, len, "ak", 2) &&
+		!codepoint_in(stem, len, 3, "aeioud") &&
+		(!codepoint_in(stem, len, 3, "t") ||
+		 (codepoint_in(stem, len, 4, "aeiou") && !is_verb_class(word_class))))
+	{
+		int	c_off = codepoint_from_end(stem, len, 3);
+
+		if (has_vowel_in(stem, c_off, len))
+		{
+			static const char *const devoice[][2] = {
+				{"z", "s"}, {"ž", "š"}, {"b", "p"}, {"g", "k"},
+			};
+			const char *voiceless = NULL;
+			size_t	k;
+
+			for (k = 0; k < sizeof(devoice) / sizeof(devoice[0]); k++)
+			{
+				if (ends_with_str(stem, len - 2, devoice[k][0]))
+					voiceless = devoice[k][1];
+			}
+			if (voiceless)
+			{
+				/* Voiced and voiceless pairs have the same byte length. */
+				memcpy(stem + c_off, voiceless, strlen(voiceless));
+			}
+			replace_tail(stem, &len, 2, "k");
+		}
+	}
+
+	/* -Cac: kupac/kupca/kupci, stranac, borac. */
+	if (utf8_cplen(stem, len) > 4 && ends_with(stem, len, "ac", 2) &&
+		!last_codepoint_is_ascii_vowel(stem, len - 2) &&
+		has_vowel_before(stem, len, 3))
+		replace_tail(stem, &len, 2, "c");
+
+	/*
+	 * -dak nouns devoice the d (pogodak/pogotka, napredak/napretka). The
+	 * short -dak stems the -aci plural of -datak nouns leaves (podak from
+	 * podaci, zadak) already match the -tk step's output.
+	 */
+	if (utf8_cplen(stem, len) > 5 && ends_with(stem, len, "dak", 3) &&
+		codepoint_in(stem, len, 4, "aeiou"))
+		replace_tail(stem, &len, 3, "tk");
+
+	/*
+	 * -tak nouns lose the t before the plural -ci (podatak/podatka/podaci,
+	 * trenutak/trenuci, gubitak/gubici): vowel + tk drops the t.
+	 */
+	if (utf8_cplen(stem, len) > 5 && ends_with(stem, len, "tk", 2) &&
+		last_codepoint_is_ascii_vowel(stem, len - 2))
+		replace_tail(stem, &len, 2, "k");
+
+	/*
+	 * -Can adjectives: važan/važna, slobodan/slobodna; -stan also loses the
+	 * t (koristan/korisna, svjestan/svjesna).
+	 */
+	if (ends_with(stem, len, "an", 2) && utf8_cplen(stem, len) > 3 &&
+		!last_codepoint_is_ascii_vowel(stem, len - 2))
+	{
+		bool	stan = ends_with(stem, len - 2, "st", 2);
+		const char *tail = stan ? "sn" : "n";	/* -stan -> -sn, -Can -> -Cn */
+		int		cut = stan ? 4 : 2;
+		int		keep = len - cut;
+
+		if (candidate_has_vowel(stem, keep, tail) &&
+			utf8_cplen(stem, keep) + (int) strlen(tail) > 1)
+			replace_tail(stem, &len, cut, tail);
+	}
+
+	/* -tar/-bar/-dar: metar/metra, dobar/dobra, Zadar/Zadra. */
+	if (utf8_cplen(stem, len) > 4 &&
 		(ends_with(stem, len, "tar", 3) || ends_with(stem, len, "bar", 3) ||
 		 ends_with(stem, len, "dar", 3)) &&
 		has_vowel_before(stem, len, 3))
@@ -1218,7 +1272,13 @@ fleeting_ar(char *stem)
 		return;
 	}
 
-	if (cp > 3 && stem[len - 1] == 'l' &&
+	/*
+	 * -Cao: posao/posla, topao/topla, misao/misli. The masculine loses the
+	 * l (pos-a-o -> pos), the other forms keep it after a consonant
+	 * (posl-a). Drop a stem-final l after a consonant so both meet; a-verb
+	 * participles (čeka-la) have a vowel before the l.
+	 */
+	if (utf8_cplen(stem, len) > 3 && stem[len - 1] == 'l' &&
 		codepoint_in(stem, len, 2, "bcdfghkmnprstvzčćđšž") &&
 		has_vowel_before(stem, len, 2))
 		replace_tail(stem, &len, 1, "");
@@ -1233,7 +1293,7 @@ fleeting_ar(char *stem)
  * the final fleeting-a step. Returns a malloc'd stem.
  */
 static char *
-stem_raw(const char *word, int word_len)
+stem_raw(const char *word, int word_len, int *p_word_class)
 {
 	char   *result;
 
@@ -1253,12 +1313,27 @@ stem_raw(const char *word, int word_len)
 		cand = normalize_regular_comparative_case(inner, inner_len);
 		if (cand)
 		{
-			result = stem_word_inner(cand, (int) strlen(cand), &cand_len);
+			result = stem_word_inner(cand, (int) strlen(cand), &cand_len,
+									 p_word_class);
 			free(cand);
 			return result;
 		}
+	}
 
-		cand = stem_word_inner(inner, inner_len, &cand_len);
+	/*
+	 * Otherwise naj- before a vowel is na- + a j- root (najava, najaviti,
+	 * najam, naježiti): superlatives there take the regular -iji
+	 * (najaktivniji, handled above).
+	 */
+	if (starts_with(word, word_len, "naj", 3) && utf8_cplen(word, word_len) > 4 &&
+		!is_ascii_vowel((unsigned char) word[3]))
+	{
+		const char *inner = word + 3;
+		int		inner_len = word_len - 3;
+		char   *cand;
+		int		cand_len;
+
+		cand = stem_word_inner(inner, inner_len, &cand_len, p_word_class);
 		if (!cand)
 			return NULL;
 
@@ -1275,7 +1350,7 @@ stem_raw(const char *word, int word_len)
 		 * still starts with "naj" and the remainder is valid, peel naj-.
 		 */
 		free(cand);
-		cand = stem_word_inner(word, word_len, &cand_len);
+		cand = stem_word_inner(word, word_len, &cand_len, p_word_class);
 		if (!cand)
 			return NULL;
 
@@ -1302,7 +1377,8 @@ stem_raw(const char *word, int word_len)
 	/* Default path. */
 	{
 		int		stem_len;
-		char   *stem = stem_word_inner(word, word_len, &stem_len);
+		char   *stem = stem_word_inner(word, word_len, &stem_len,
+										   p_word_class);
 
 		if (!stem)
 			return NULL;
@@ -1316,6 +1392,7 @@ char *
 croatian_stem(const char *word)
 {
 	int		word_len;
+	int		word_class = WC_NONE;
 	char   *result;
 
 	if (!word || !*word)
@@ -1340,8 +1417,8 @@ croatian_stem(const char *word)
 		return out;
 	}
 
-	result = stem_raw(word, word_len);
+	result = stem_raw(word, word_len, &word_class);
 	if (result)
-		fleeting_ar(result);
+		fleeting_a(result, word_class);
 	return result;
 }

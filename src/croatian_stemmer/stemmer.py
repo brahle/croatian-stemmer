@@ -8,7 +8,8 @@ Rule-Based Stemmer" — Ljubešić, Boras & Kubelka (2007).
 import re
 from typing import NamedTuple
 
-from .rules import STOP_WORDS, TRANSFORMATIONS, WORD_PATTERNS
+from .rules import _RULES, CATCH_ALL, Rule, L_PARTICIPLE, STOP_WORDS, TRANSFORMATIONS, VERB_A, VERB_E, VERB_I, WORD_PATTERNS
+_VERB_CLASSES = frozenset({VERB_A, VERB_I, VERB_E, L_PARTICIPLE})
 
 # Syllabic r stands between consonants (trg, krv, prst, crkva) or starts
 # the word before a consonant (rđa). A stem-final r after a consonant
@@ -59,17 +60,24 @@ def _normalize_regular_comparative_case(word: str) -> str | None:
 
 
 def _normalize_terminal_i_case(word: str, stemmed: str) -> str:
-    """Unify adjective/plural -ih forms that still retain a final stem i."""
-    if word.endswith("ih") and stemmed.endswith("i") and len(stemmed) > 2:
+    """Unify adjective/plural -ih forms that still retain a final stem i.
+    In -enih the i is the participle's root vowel (ubijenih -> ubi)."""
+    if (word.endswith("ih") and not word.endswith("enih")
+            and stemmed.endswith("i") and len(stemmed) > 2):
         candidate = stemmed[:-1]
         if len(candidate) > 1 and _has_vowel(candidate):
             return candidate
     return stemmed
 
 
+# Longest match first, as in the C port.
+_TRANSFORMATIONS_LONGEST_FIRST = sorted(
+    TRANSFORMATIONS.items(), key=lambda item: -len(item[0]))
+
+
 def _apply_transformations(word: str) -> str:
     """Apply morphophonological transformations to normalize consonant alternations."""
-    for suffix, replacement in TRANSFORMATIONS.items():
+    for suffix, replacement in _TRANSFORMATIONS_LONGEST_FIRST:
         if word.endswith(suffix):
             return word[: len(word) - len(suffix)] + replacement
     return word
@@ -98,46 +106,82 @@ def _is_root(stem: str) -> bool:
 
 class _Stripped(NamedTuple):
     """Result of suffix stripping: the stem, the ending the matched rule
-    removed (before any thematic-vowel adjustment), and whether that rule
-    was verbal, i.e. a verb rule removed an infinitive, l-participle or
-    other thematic ending (radi-ti, gleda-la, traži-ti)."""
+    removed (before any thematic-vowel adjustment), whether that ending was
+    verbal, i.e. a non-catch-all rule removed an infinitive, l-participle or
+    other thematic ending (radi-ti, gleda-la, traži-ti), and the word class
+    of the rule (None when no rule fired)."""
 
     stem: str
     ending: str
     verbal: bool
+    word_class: str | None
+
+
+# The rules from the first catch-all on form the final group: their
+# suffixes are tried longest first across the group (each with its rule's
+# stem condition), so a later catch-all's longer ending is not lost to an
+# earlier one's shorter ending.
+_FIRST_FINAL = next(i for i, rule in enumerate(_RULES) if rule.word_class == CATCH_ALL)
+_FINAL_SUFFIXES: list[tuple[str, Rule, re.Pattern[str]]] = sorted(
+    ((suffix, rule, re.compile(rf"(?:{rule.stem})"))
+     for rule in _RULES[_FIRST_FINAL:]
+     for suffix in dict.fromkeys(rule.suffixes.split("|"))),
+    key=lambda item: -len(item[0]),
+)
+
+
+def _finish_strip(rule: Rule, stem: str, ending: str) -> _Stripped | None:
+    """The stem a rule leaves, or None if the rule does not apply after all."""
+    # Thematic vowel: verb rules keep it on the stem (radi-la,
+    # gleda-ti) while the bare forms lose it to the catch-all
+    # (radi -> rad, gleda -> gled). Drop it so they agree.
+    catch_all = rule.word_class == CATCH_ALL
+    verbal = rule.word_class in _VERB_CLASSES and ending in _THEMATIC_ENDINGS
+    # The short infinitive -t (gleda-t, radi-t) needs a root
+    # syllable before the thematic vowel: in brat and vrat the r
+    # before -at is not syllabic, so -t is not an ending.
+    if verbal and ending == "t" and not _has_vowel(stem[:-1]):
+        return None
+    # -ovati/-ivati verbs: the infinitive stem -ova-/-iva- alternates
+    # with the present -uj- (djelova-ti/djeluj-e, pokaziva-ti/
+    # pokazuj-e). Map all three to one -iv stem. The root before the
+    # suffix needs three letters and a vowel of its own: in struj-a
+    # the -uj- is part of the root.
+    if verbal and stem.endswith(("ova", "iva")) and _is_root(stem[:-3]):
+        return _Stripped(stem[:-3] + "iv", ending, verbal, rule.word_class)
+    if stem.endswith("uj") and not catch_all and _is_root(stem[:-2]):
+        return _Stripped(stem[:-2] + "iv", ending, verbal, rule.word_class)
+    if (stem[-1] in "ai" and len(stem) > 3 and verbal
+            and _has_vowel(stem[:-1])):
+        return _Stripped(stem[:-1], ending, verbal, rule.word_class)
+    return _Stripped(stem, ending, verbal, rule.word_class)
 
 
 def _strip_suffixes(word: str) -> _Stripped:
     """Apply suffix stripping rules to a word."""
-    for pattern in WORD_PATTERNS:
+    for rule, pattern in zip(_RULES[:_FIRST_FINAL], WORD_PATTERNS):
         match = pattern.match(word)
         if match and len(match.group(1)) > 1 and _has_vowel(match.group(1)):
             stem = match.group(1)
-            ending = word[len(stem):]
-            # Thematic vowel: verb rules keep it on the stem (radi-la,
-            # gleda-ti) while the bare forms lose it to the catch-all
-            # (radi -> rad, gleda -> gled). Drop it so they agree.
-            catch_all = pattern.pattern.startswith("^(.+?)")
-            verbal = not catch_all and ending in _THEMATIC_ENDINGS
-            # The short infinitive -t (gleda-t, radi-t) needs a root
-            # syllable before the thematic vowel: in brat and vrat the r
-            # before -at is not syllabic, so -t is not an ending.
-            if verbal and ending == "t" and not _has_vowel(stem[:-1]):
-                continue
-            # -ovati/-ivati verbs: the infinitive stem -ova-/-iva- alternates
-            # with the present -uj- (djelova-ti/djeluj-e, pokaziva-ti/
-            # pokazuj-e). Map all three to one -iv stem. The root before the
-            # suffix needs three letters and a vowel of its own: in struj-a
-            # the -uj- is part of the root.
-            if verbal and stem.endswith(("ova", "iva")) and _is_root(stem[:-3]):
-                return _Stripped(stem[:-3] + "iv", ending, verbal)
-            if stem.endswith("uj") and not catch_all and _is_root(stem[:-2]):
-                return _Stripped(stem[:-2] + "iv", ending, verbal)
-            if (stem[-1] in "ai" and len(stem) > 3 and verbal
-                    and _has_vowel(stem[:-1])):
-                return _Stripped(stem[:-1], ending, verbal)
-            return _Stripped(stem, ending, verbal)
-    return _Stripped(word, "", False)
+            result = _finish_strip(rule, stem, word[len(stem):])
+            if result is not None:
+                return result
+    # Each rule still gets one try, as a regex would give it: the longest
+    # of its endings that fits. If that leaves too short a stem (s-amo),
+    # the rule is out, and shorter endings of other rules are tried (nov-i).
+    tried: set[int] = set()
+    for suffix, rule, stem_pattern in _FINAL_SUFFIXES:
+        if id(rule) in tried or not word.endswith(suffix):
+            continue
+        stem = word[: len(word) - len(suffix)]
+        if not stem or not stem_pattern.fullmatch(stem):
+            continue
+        tried.add(id(rule))
+        if len(stem) > 1 and _has_vowel(stem):
+            result = _finish_strip(rule, stem, suffix)
+            if result is not None:
+                return result
+    return _Stripped(word, "", False, None)
 
 
 # -je-/-ije- verbs (vidjeti, voljela, donijeli): the jat reflex is their
@@ -224,16 +268,30 @@ def _undo_participle_jotation(stem: str) -> str | None:
             candidate = stem[: -len(ending)] + root
             if len(candidate) > 2 and _has_vowel(candidate):
                 return candidate
+            # A one-syllable vowel root (u-bi-ti, o-bu-ti) keeps its vowel:
+            # drop only the inserted -j-/-v- and -en (ubijen -> ubi, like
+            # ubiti/ubio; obuven -> obu, like obuo).
+            if ending in _VOWEL_ROOT_PARTICIPLE:
+                candidate = stem[:-3]
+                if len(candidate) > 2 and _has_vowel(candidate):
+                    return candidate
             return None
     return None
 
 
-def _stem_word(word: str) -> str:
-    """Apply transformations and suffix stripping to a single word."""
+_VOWEL_ROOT_PARTICIPLE = frozenset({"iven", "uven", "bijen", "vijen"})
+
+
+def _stem_word(word: str) -> tuple[str, str | None]:
+    """Transformations, suffix stripping and the steps after it.
+
+    Returns the stem and the word class of the rule that fired (VERB_E for
+    the -je- theme, None when nothing was stripped).
+    """
     transformed = _apply_transformations(word)
     je_stem = _strip_je_theme(transformed)
     if je_stem is not None:
-        stripped = _Stripped(je_stem, transformed[len(je_stem):], True)
+        stripped = _Stripped(je_stem, transformed[len(je_stem):], True, VERB_E)
     else:
         stripped = _strip_suffixes(transformed)
     stemmed = stripped.stem
@@ -259,40 +317,6 @@ def _stem_word(word: str) -> str:
         stemmed = stemmed[:-2]
 
 
-    # Fleeting a in -ak: postupak/postupka/postupaka, odlazak/odlaska. Drop
-    # the a and devoice the consonant before k as the oblique forms do.
-    # Stems with a stable a (korak/koraka) get the same -Ck stem in every
-    # form, so nothing splits. -dak/-tak are left to the -dak/-tk steps.
-    if (len(stemmed) > 4 and stemmed.endswith("ak")
-            and stemmed[-3] not in "aeioudt"):
-        candidate = stemmed[:-2] + "k"
-        candidate = candidate[:-2] + _DEVOICE.get(candidate[-2], candidate[-2]) + "k"
-        if _has_vowel_before(candidate, 2):
-            stemmed = candidate
-
-    # Fleeting a in -ac nouns (kupac/kupca/kupci, stranac, borac): the
-    # nominative and genitive plural keep the a that the other forms lose.
-    # Generalizes the v0.1 -nac/-mac/-vac/-rac/... transformations.
-    if (len(stemmed) > 4 and stemmed.endswith("ac")
-            and stemmed[-3] not in "aeiou" and _has_vowel_before(stemmed, 3)):
-        stemmed = stemmed[:-2] + "c"
-
-    # -dak nouns alternate like -tak ones: the oblique forms devoice the d
-    # before k (pogodak/pogotka, napredak/napretka, dohodak/dohotka) and the
-    # plural drops it (pogoci). Read vowel + dak as vowel + tk. The short
-    # -dak stems the -aci plural of -datak nouns leaves (podak from podaci,
-    # zadak, dodak) already match the -tk step's output and are untouched.
-    if (len(stemmed) > 5 and stemmed.endswith("dak")
-            and stemmed[-4] in "aeiou"):
-        stemmed = stemmed[:-3] + "tk"
-
-    # -tak nouns lose the t before the plural -ci (podatak/podatka/podaci,
-    # trenutak/trenuci, gubitak/gubici); a vowel + tk stem drops the t to
-    # meet the plural.
-    if (len(stemmed) > 5 and stemmed.endswith("tk")
-            and stemmed[-3] in "aeiou"):
-        stemmed = stemmed[:-2] + "k"
-
     # Comparatives in -š- after k/p (lak-š-i, mek-š-i, ljep-š-i).
     if stemmed.endswith(("kš", "pš")) and len(stemmed) > 3:
         stemmed = stemmed[:-1]
@@ -302,9 +326,6 @@ def _stem_word(word: str) -> str:
     if stemmed.endswith("gn") and len(stemmed) > 3:
         stemmed = stemmed[:-1]
 
-    # Fleeting-a removal: Croatian nominative masculine forms insert an "a"
-    # between consonant clusters (e.g., važan/važna, slobodan/slobodna).
-    # Remove it to unify with oblique forms that lack the fleeting vowel.
     # Passive participles of i-verbs jotate the root before -en
     # (objav-iti -> objavlj-en, učin-iti -> učinj-en, vrat-iti -> vrać-en,
     # izgrad-iti -> izgrađ-en). Strip -en and undo the jotation. After a
@@ -316,9 +337,11 @@ def _stem_word(word: str) -> str:
 
     # -stati verbs build the present on -stan- (posta-n-e, osta-n-u), which
     # the -an noun rule hands over as postan; drop -an to meet posta-la.
-    # Only with a present-tense ending: bare koristan/bolestan are adjectives.
+    # Only with a present-tense ending on the stripped stem itself: bare
+    # koristan/bolestan are adjectives, and nastanjen-e is a participle.
     if (stemmed.endswith("stan") and len(stemmed) > 4
-            and transformed[len(stemmed):] in _PRESENT_ENDINGS
+            and participle is None
+            and stripped.ending in _PRESENT_ENDINGS
             and _has_vowel(stemmed[:-2])):
         stemmed = stemmed[:-2]
     # -irati verbs form their participle in -iran (organiziran, planiran);
@@ -333,22 +356,12 @@ def _stem_word(word: str) -> str:
     # -ovati/-ivati participles (očekivana, imenovanog) join the -iv stem
     # that results.tsv #89 gives these verbs.
     elif (stemmed.endswith(("ivan", "ovan")) and len(stemmed) > 6
-            and transformed[len(stemmed):]):
+            and stripped.ending):
         stemmed = stemmed[:-4] + "iv"
     elif (stemmed.endswith(("san", "zan", "čan", "ćan", "žan", "šan", "han"))
             and len(stemmed) > 5
-            and transformed[len(stemmed):]):
+            and (stripped.ending or stemmed.endswith("isan"))):
         stemmed = stemmed[:-2]
-    elif stemmed.endswith("an") and len(stemmed) > 3:
-        before_a = stemmed[-3]
-        if before_a not in "aeiou":
-            candidate = stemmed[:-2] + "n"
-            # -stan adjectives also lose the t in the oblique forms
-            # (koristan/korisna, svjestan/svjesna, izvrstan/izvrsna).
-            if candidate.endswith("stn"):
-                candidate = candidate[:-2] + "n"
-            if _has_vowel(candidate) and len(candidate) > 1:
-                stemmed = candidate
 
     # Plural -ov-/-ev- extension: monosyllabic masculine nouns add -ov-
     # (after hard consonants) or -ev- (after soft) before plural endings.
@@ -375,7 +388,7 @@ def _stem_word(word: str) -> str:
             if stemmed.endswith(pal):
                 candidate = stemmed[: -len(pal)] + base
                 if _has_vowel(candidate) and len(candidate) > 1:
-                    return candidate
+                    return candidate, stripped.word_class
                 break
 
     # No single-consonant depalatalization (ž -> g, č -> k, š -> s). A stem
@@ -384,15 +397,13 @@ def _stem_word(word: str) -> str:
     # with a palatal root (traži, priča, naš, riječ), and undoing it merged
     # tražiti with trag, pokušati with pokus and naš with nas.
 
-    return stemmed
+    return stemmed, stripped.word_class
 
 
-def _stem_raw(word: str) -> str:
-    """Stem a single word before the final fleeting-a normalization."""
+def _stem_raw(word: str) -> tuple[str, str | None]:
+    """Stem a single word before the fleeting-a normalizer; also return
+    the word class of the rule that fired."""
     lower = word.lower()
-
-    if lower in STOP_WORDS:
-        return lower
 
     # Strip superlative prefix "naj" and stem the remainder,
     # so "najveći" and "veći" converge to the same stem.
@@ -404,36 +415,83 @@ def _stem_raw(word: str) -> str:
             # -> slož, najkompliciraniji -> komplicir).
             return _stem_word(regular_comparative)
 
-        stemmed = _stem_word(without_prefix)
+    # Otherwise naj- before a vowel is na- + a j- root (najava, najaviti,
+    # najam, naježiti): superlatives there take the regular -iji (najaktivniji,
+    # handled above).
+    if (lower.startswith("naj") and len(lower) > 4
+            and lower[3] not in "aeiou"):
+        without_prefix = lower[3:]
+        stemmed, word_class = _stem_word(without_prefix)
         if stemmed != without_prefix:
-            return _normalize_terminal_i_case(lower, stemmed)
+            return _normalize_terminal_i_case(lower, stemmed), word_class
         # Inner word unchanged (too short for rules) — stem the full word
         # and strip naj- from the result to unify superlative forms.
         # e.g., najnovijeg → _stem_word → najnov → strip → nov
-        result = _stem_word(lower)
+        result, word_class = _stem_word(lower)
         if result.startswith("naj") and len(result) > 4:
             stripped = result[3:]
             if _has_vowel(stripped) and len(stripped) > 1:
-                return _normalize_terminal_i_case(lower, stripped)
-        return _normalize_terminal_i_case(lower, result)
+                return _normalize_terminal_i_case(lower, stripped), word_class
+        return _normalize_terminal_i_case(lower, result), word_class
 
-    return _normalize_terminal_i_case(lower, _stem_word(lower))
+    stemmed, word_class = _stem_word(lower)
+    return _normalize_terminal_i_case(lower, stemmed), word_class
 
 
-def _fleeting_ar(stemmed: str) -> str:
-    """Fleeting a in -tar/-bar/-dar: metar/metra, dobar/dobra, Zadar/Zadra.
+def _fleeting_a(stemmed: str, word_class: str | None) -> str:
+    """Drop the fleeting a, the one place that handles it.
 
-    The nominative keeps the a that the other forms lose. Applied to every
-    stem, a stable-a word (kadar/kadra aside) gets the same -tr/-br/-dr
+    Masculine nominatives (and genitive plurals) put an a into the stem's
+    final cluster that every other form lacks: postupak/postupka,
+    kupac/kupca, važan/važna, metar/metra, posao/posla. Applied to every
+    stem: a word with a stable a (korak/koraka, plan/plana) gets the same
     stem in all its forms, so it does not split.
     """
+    # -Cak: drop the a and devoice the consonant before k as the oblique
+    # forms do (odlazak/odlaska, petak/petka). Vowel + tak then goes on to
+    # the -tk step, unless a verb rule left it (potak-ao, pretak-ati); after
+    # a consonant -tak keeps its a (the -aci plural nedostaci reads as
+    # nedostak). -dak (pogodak/pogotka) is read as -tk.
+    if (len(stemmed) > 4 and stemmed.endswith("ak")
+            and stemmed[-3] not in "aeioud"
+            and (stemmed[-3] != "t" or (stemmed[-4] in "aeiou"
+                                        and word_class not in _VERB_CLASSES))):
+        candidate = stemmed[:-2] + "k"
+        candidate = candidate[:-2] + _DEVOICE.get(candidate[-2], candidate[-2]) + "k"
+        if _has_vowel_before(candidate, 2):
+            stemmed = candidate
+    # -Cac: kupac/kupca/kupci, stranac, borac.
+    if (len(stemmed) > 4 and stemmed.endswith("ac")
+            and stemmed[-3] not in "aeiou" and _has_vowel_before(stemmed, 3)):
+        stemmed = stemmed[:-2] + "c"
+    # -dak nouns devoice the d (pogodak/pogotka, napredak/napretka). The
+    # short -dak stems the -aci plural of -datak nouns leaves (podak from
+    # podaci, zadak) already match the -tk step's output.
+    if (len(stemmed) > 5 and stemmed.endswith("dak")
+            and stemmed[-4] in "aeiou"):
+        stemmed = stemmed[:-3] + "tk"
+    # -tak nouns lose the t before the plural -ci (podatak/podatka/podaci,
+    # trenutak/trenuci, gubitak/gubici): vowel + tk drops the t.
+    if (len(stemmed) > 5 and stemmed.endswith("tk")
+            and stemmed[-3] in "aeiou"):
+        stemmed = stemmed[:-2] + "k"
+    # -Can adjectives: važan/važna, slobodan/slobodna; -stan also loses the
+    # t (koristan/korisna, svjestan/svjesna).
+    if (stemmed.endswith("an") and len(stemmed) > 3
+            and stemmed[-3] not in "aeiou"):
+        candidate = stemmed[:-2] + "n"
+        if candidate.endswith("stn"):
+            candidate = candidate[:-2] + "n"
+        if _has_vowel(candidate) and len(candidate) > 1:
+            stemmed = candidate
+    # -tar/-bar/-dar: metar/metra, dobar/dobra, Zadar/Zadra.
     if (len(stemmed) > 4 and stemmed.endswith(("tar", "bar", "dar"))
             and _has_vowel_before(stemmed, 3)):
         return stemmed[:-2] + "r"
-    # Fleeting -ao: posao/posla, topao/topla, misao/misli, okrugao/okrugla.
-    # The masculine loses the l (pos-a-o -> pos), the other forms keep it
-    # after a consonant (posl-a). Drop a stem-final l after a consonant so
-    # both meet; a-verb participles (čeka-la) have a vowel before the l.
+    # -Cao: posao/posla, topao/topla, misao/misli. The masculine loses the l
+    # (pos-a-o -> pos), the other forms keep it after a consonant (posl-a).
+    # Drop a stem-final l after a consonant so both meet; a-verb
+    # participles (čeka-la) have a vowel before the l.
     if (len(stemmed) > 3 and stemmed[-1] == "l"
             and stemmed[-2] in "bcdfghkmnprstvzčćđšž"
             and _has_vowel_before(stemmed, 2)):
@@ -450,7 +508,7 @@ def stem(word: str) -> str:
     lower = word.lower()
     if lower in STOP_WORDS:
         return lower
-    return _fleeting_ar(_stem_raw(lower))
+    return _fleeting_a(*_stem_raw(lower))
 
 
 def stem_text(text: str) -> list[str]:

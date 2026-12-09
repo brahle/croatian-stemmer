@@ -75,27 +75,15 @@ static const char *const stop_words[] = {
     "želiš",
 };
 
-#define N_TRANSFORMS 159
+#define N_TRANSFORMS 80
 typedef struct { const char *from; int from_len; const char *to; } Transform;
 static const Transform transforms[] = {
-    {"teticima", 8, "tetika"},
     {"pjesima", 7, "pjeh"},
-    {"tvenici", 7, "tvenik"},
     {"kustava", 7, "kustva"},
-    {"centara", 7, "centra"},
     {"lozima", 6, "loga"},
-    {"jacima", 6, "jak"},
-    {"ijeran", 6, "ijerni"},
-    {"ijesan", 6, "ijesni"},
     {"inzima", 6, "ing"},
-    {"tetici", 6, "tetika"},
-    {"nstava", 6, "nstva"},
-    {"nicima", 6, "nik"},
-    {"ticima", 6, "tik"},
-    {"zicima", 6, "zik"},
-    {"avilan", 6, "avilni"},
-    {"stavan", 6, "stavni"},
-    {"pravan", 6, "pravni"},
+    {"atcima", 6, "atka"},
+    {"utcima", 6, "utka"},
     {"cenata", 6, "centa"},
     {"denata", 6, "denta"},
     {"genata", 6, "genta"},
@@ -103,17 +91,11 @@ static const Transform transforms[] = {
     {"menata", 6, "menta"},
     {"jenata", 6, "jenta"},
     {"venata", 6, "venta"},
-    {"pletan", 6, "pletni"},
     {"manata", 6, "manta"},
     {"tanata", 6, "tanta"},
     {"lanata", 6, "lanta"},
     {"sanata", 6, "santa"},
-    {"atcima", 6, "atka"},
-    {"utcima", 6, "utka"},
-    {"metara", 6, "metra"},
-    {"centar", 6, "centra"},
-    {"istara", 6, "istra"},
-    {"voljan", 6, "voljni"},
+    {"nstava", 6, "nstva"},
     {"rstava", 6, "rstva"},
     {"jstava", 6, "jstva"},
     {"mstava", 6, "mstva"},
@@ -129,117 +111,56 @@ static const Transform transforms[] = {
     {"pjesi", 5, "pjeh"},
     {"vojci", 5, "vojka"},
     {"bojci", 5, "bojka"},
-    {"čajan", 6, "čajni"},
-    {"laran", 5, "larni"},
-    {"anjac", 5, "anjca"},
-    {"ajaca", 5, "ajca"},
-    {"ljaca", 5, "ljca"},
-    {"ejaca", 5, "ejca"},
-    {"ojaca", 5, "ojca"},
-    {"ajaka", 5, "ajka"},
-    {"ojaka", 5, "ojka"},
-    {"snici", 5, "snik"},
-    {"kusan", 5, "kusni"},
-    {"dušan", 6, "dušni"},
-    {"antan", 5, "antni"},
-    {"bilan", 5, "bilni"},
-    {"tilan", 5, "tilni"},
-    {"silan", 5, "silni"},
-    {"gilan", 5, "gilni"},
-    {"rilan", 5, "rilni"},
-    {"nilan", 5, "nilni"},
-    {"tivan", 5, "tivni"},
-    {"sivan", 5, "sivni"},
-    {"tetan", 5, "tetni"},
-    {"ačaka", 6, "ačka"},
-    {"ataka", 5, "atka"},
-    {"etaka", 5, "etka"},
-    {"itaka", 5, "itka"},
-    {"otaka", 5, "otka"},
-    {"utaka", 5, "utka"},
-    {"eskan", 5, "eskna"},
-    {"tičan", 6, "tični"},
     {"ojsci", 5, "ojska"},
-    {"esama", 5, "esma"},
-    {"istar", 5, "istra"},
     {"čcima", 6, "čka"},
-    {"anaka", 5, "anki"},
-    {"alaca", 5, "alca"},
-    {"elaca", 5, "elca"},
-    {"olaca", 5, "olca"},
-    {"njaca", 5, "njca"},
-    {"ekata", 5, "ekta"},
-    {"izama", 5, "izma"},
     {"acima", 5, "ak"},
     {"icima", 5, "ik"},
     {"ocima", 5, "ok"},
     {"ucima", 5, "uk"},
+    {"ekata", 5, "ekta"},
+    {"izama", 5, "izma"},
+    {"esama", 5, "esma"},
+    {"anaka", 5, "anki"},
     {"ecite", 5, "ek"},
     {"ecimo", 5, "ek"},
     {"ucite", 5, "uk"},
     {"ucimo", 5, "uk"},
     {"lozi", 4, "loga"},
-    {"jaci", 4, "jak"},
-    {"ajac", 4, "ajca"},
-    {"ljac", 4, "ljca"},
-    {"ejac", 4, "ejca"},
-    {"ojac", 4, "ojca"},
-    {"šaca", 5, "šca"},
     {"inzi", 4, "ing"},
     {"nici", 4, "nik"},
     {"tici", 4, "tik"},
     {"zici", 4, "zik"},
-    {"kuse", 4, "kusi"},
-    {"alan", 4, "alni"},
-    {"ozan", 4, "ozni"},
-    {"rave", 4, "ravi"},
-    {"atan", 4, "atni"},
-    {"šave", 5, "šavi"},
-    {"ačak", 5, "ačka"},
-    {"ušak", 5, "uška"},
-    {"atak", 4, "atka"},
+    {"baci", 4, "baci"},
     {"atci", 4, "atka"},
-    {"etak", 4, "etka"},
-    {"itak", 4, "itka"},
     {"itci", 4, "itka"},
-    {"otak", 4, "otka"},
-    {"utak", 4, "utka"},
     {"utci", 4, "utka"},
-    {"ošću", 6, "osti"},
-    {"daba", 4, "dba"},
+    {"ljac", 4, "ljca"},
+    {"šaca", 5, "šca"},
     {"maca", 4, "mca"},
-    {"naca", 4, "nca"},
     {"vaca", 4, "vca"},
-    {"saca", 4, "sca"},
     {"raca", 4, "rca"},
-    {"aoca", 4, "alca"},
-    {"alac", 4, "alca"},
-    {"elac", 4, "elca"},
-    {"olac", 4, "olca"},
-    {"olce", 4, "olca"},
-    {"njac", 4, "njca"},
     {"ekat", 4, "ekta"},
     {"izam", 4, "izma"},
-    {"jebe", 4, "jebi"},
-    {"baci", 4, "baci"},
-    {"ašan", 5, "ašni"},
+    {"daba", 4, "dba"},
+    {"aoca", 4, "alca"},
+    {"ošću", 6, "osti"},
     {"ošao", 5, "ođe"},
     {"išao", 5, "iđe"},
     {"ašao", 5, "ađe"},
-    {"šac", 4, "šca"},
     {"čci", 4, "čka"},
+    {"aci", 3, "ak"},
+    {"oci", 3, "ok"},
+    {"uci", 3, "uk"},
     {"mac", 3, "mca"},
     {"nac", 3, "nca"},
     {"vac", 3, "vca"},
     {"sac", 3, "sca"},
     {"rac", 3, "rca"},
-    {"aci", 3, "ak"},
-    {"oci", 3, "ok"},
-    {"uci", 3, "uk"},
+    {"deo", 3, "deo"},
     {"eo", 2, "ela"},
 };
 
-#define N_RULES 81
+#define N_RULES 78
 
 /*
  * Stem endings are codepoint atoms: a literal letter or a one-codepoint
@@ -251,6 +172,16 @@ static const Transform transforms[] = {
 #define HEAD_ANY 0
 #define HEAD_ALL 1
 #define HEAD_SOME 2
+
+/* Word class of each rule (Python rules.Rule.word_class). */
+#define WC_NONE (-1)
+#define WC_NOUN 0
+#define WC_ADJ 1
+#define WC_VERB_A 2
+#define WC_VERB_I 3
+#define WC_VERB_E 4
+#define WC_L_PARTICIPLE 5
+#define WC_CATCH_ALL 6
 
 /* Rule 0: .+(s|š)k */
 static const char *const rule_0_stem_ends[] = {
@@ -290,6 +221,7 @@ static const char *const rule_0_suffixes[] = {
 #define RULE_0_HEAD_MODE HEAD_ANY
 #define RULE_0_HEAD_CLASS NULL
 #define RULE_0_LAZY 0
+#define RULE_0_CLASS WC_ADJ
 
 /* Rule 1: .+(s|š)tv */
 static const char *const rule_1_stem_ends[] = {
@@ -309,6 +241,7 @@ static const char *const rule_1_suffixes[] = {
 #define RULE_1_HEAD_MODE HEAD_ANY
 #define RULE_1_HEAD_CLASS NULL
 #define RULE_1_LAZY 0
+#define RULE_1_CLASS WC_NOUN
 
 /* Rule 2: .+(t|m|p|r|g)anij */
 static const char *const rule_2_stem_ends[] = {
@@ -334,6 +267,7 @@ static const char *const rule_2_suffixes[] = {
 #define RULE_2_HEAD_MODE HEAD_ANY
 #define RULE_2_HEAD_CLASS NULL
 #define RULE_2_LAZY 0
+#define RULE_2_CLASS WC_NOUN
 
 /* Rule 3: .+an */
 static const char *const rule_3_stem_ends[] = {
@@ -359,6 +293,7 @@ static const char *const rule_3_suffixes[] = {
 #define RULE_3_HEAD_MODE HEAD_ANY
 #define RULE_3_HEAD_CLASS NULL
 #define RULE_3_LAZY 0
+#define RULE_3_CLASS WC_NOUN
 
 /* Rule 4: .+in */
 static const char *const rule_4_stem_ends[] = {
@@ -381,6 +316,7 @@ static const char *const rule_4_suffixes[] = {
 #define RULE_4_HEAD_MODE HEAD_ANY
 #define RULE_4_HEAD_CLASS NULL
 #define RULE_4_LAZY 0
+#define RULE_4_CLASS WC_NOUN
 
 /* Rule 5: .+on */
 static const char *const rule_5_stem_ends[] = {
@@ -405,6 +341,7 @@ static const char *const rule_5_suffixes[] = {
 #define RULE_5_HEAD_MODE HEAD_ANY
 #define RULE_5_HEAD_CLASS NULL
 #define RULE_5_LAZY 0
+#define RULE_5_CLASS WC_NOUN
 
 /* Rule 6: .+n */
 static const char *const rule_6_stem_ends[] = {
@@ -445,6 +382,7 @@ static const char *const rule_6_suffixes[] = {
 #define RULE_6_HEAD_MODE HEAD_ANY
 #define RULE_6_HEAD_CLASS NULL
 #define RULE_6_LAZY 0
+#define RULE_6_CLASS WC_ADJ
 
 /* Rule 7: .+(a|e|u)ć */
 static const char *const rule_7_stem_ends[] = {
@@ -476,6 +414,7 @@ static const char *const rule_7_suffixes[] = {
 #define RULE_7_HEAD_MODE HEAD_ANY
 #define RULE_7_HEAD_CLASS NULL
 #define RULE_7_LAZY 0
+#define RULE_7_CLASS WC_ADJ
 
 /* Rule 8: .+ugov */
 static const char *const rule_8_stem_ends[] = {
@@ -493,6 +432,7 @@ static const char *const rule_8_suffixes[] = {
 #define RULE_8_HEAD_MODE HEAD_ANY
 #define RULE_8_HEAD_CLASS NULL
 #define RULE_8_LAZY 0
+#define RULE_8_CLASS WC_NOUN
 
 /* Rule 9: .+ug */
 static const char *const rule_9_stem_ends[] = {
@@ -513,6 +453,7 @@ static const char *const rule_9_suffixes[] = {
 #define RULE_9_HEAD_MODE HEAD_ANY
 #define RULE_9_HEAD_CLASS NULL
 #define RULE_9_LAZY 0
+#define RULE_9_CLASS WC_NOUN
 
 /* Rule 10: .*([aiou]|[bdz])log */
 static const char *const rule_10_stem_ends[] = {
@@ -533,6 +474,7 @@ static const char *const rule_10_suffixes[] = {
 #define RULE_10_HEAD_MODE HEAD_ANY
 #define RULE_10_HEAD_CLASS NULL
 #define RULE_10_LAZY 0
+#define RULE_10_CLASS WC_NOUN
 
 /* Rule 11: .+[^eo]g */
 static const char *const rule_11_stem_ends[] = {
@@ -558,6 +500,7 @@ static const char *const rule_11_suffixes[] = {
 #define RULE_11_HEAD_MODE HEAD_ANY
 #define RULE_11_HEAD_CLASS NULL
 #define RULE_11_LAZY 0
+#define RULE_11_CLASS WC_NOUN
 
 /* Rule 12: .+(rrar|ott|ss|ll)i */
 static const char *const rule_12_stem_ends[] = {
@@ -579,6 +522,7 @@ static const char *const rule_12_suffixes[] = {
 #define RULE_12_HEAD_MODE HEAD_ANY
 #define RULE_12_HEAD_CLASS NULL
 #define RULE_12_LAZY 0
+#define RULE_12_CLASS WC_NOUN
 
 /* Rule 13: .+uj */
 static const char *const rule_13_stem_ends[] = {
@@ -602,6 +546,7 @@ static const char *const rule_13_suffixes[] = {
 #define RULE_13_HEAD_MODE HEAD_ANY
 #define RULE_13_HEAD_CLASS NULL
 #define RULE_13_LAZY 0
+#define RULE_13_CLASS WC_VERB_E
 
 /* Rule 14: .+(c|č|ž|đ)aj */
 static const char *const rule_14_stem_ends[] = {
@@ -619,6 +564,7 @@ static const char *const rule_14_suffixes[] = {
 #define RULE_14_HEAD_MODE HEAD_ANY
 #define RULE_14_HEAD_CLASS NULL
 #define RULE_14_LAZY 0
+#define RULE_14_CLASS WC_NOUN
 
 /* Rule 15: [^aeiou]+raj */
 static const char *const rule_15_stem_ends[] = {
@@ -633,6 +579,7 @@ static const char *const rule_15_suffixes[] = {
 #define RULE_15_HEAD_MODE HEAD_ALL
 #define RULE_15_HEAD_CLASS "[^aeiou]"
 #define RULE_15_LAZY 0
+#define RULE_15_CLASS WC_NOUN
 
 /* Rule 16: .+(c|č|ć|đ|l|r)aj */
 static const char *const rule_16_stem_ends[] = {
@@ -662,6 +609,7 @@ static const char *const rule_16_suffixes[] = {
 #define RULE_16_HEAD_MODE HEAD_ANY
 #define RULE_16_HEAD_CLASS NULL
 #define RULE_16_LAZY 0
+#define RULE_16_CLASS WC_NOUN
 
 /* Rule 17: .+(b|c|d|l|n|m|ž|g|f|p|r|s|t|z)ij */
 static const char *const rule_17_stem_ends[] = {
@@ -697,6 +645,7 @@ static const char *const rule_17_suffixes[] = {
 #define RULE_17_HEAD_MODE HEAD_ANY
 #define RULE_17_HEAD_CLASS NULL
 #define RULE_17_LAZY 0
+#define RULE_17_CLASS WC_NOUN
 
 /* Rule 18: .+[^z]nal */
 static const char *const rule_18_stem_ends[] = {
@@ -719,6 +668,7 @@ static const char *const rule_18_suffixes[] = {
 #define RULE_18_HEAD_MODE HEAD_ANY
 #define RULE_18_HEAD_CLASS NULL
 #define RULE_18_LAZY 0
+#define RULE_18_CLASS WC_NOUN
 
 /* Rule 19: .+(c|[aeiou]r)ijal */
 static const char *const rule_19_stem_ends[] = {
@@ -742,6 +692,7 @@ static const char *const rule_19_suffixes[] = {
 #define RULE_19_HEAD_MODE HEAD_ANY
 #define RULE_19_HEAD_CLASS NULL
 #define RULE_19_LAZY 0
+#define RULE_19_CLASS WC_NOUN
 
 /* Rule 20: .+ozil */
 static const char *const rule_20_stem_ends[] = {
@@ -763,6 +714,7 @@ static const char *const rule_20_suffixes[] = {
 #define RULE_20_HEAD_MODE HEAD_ANY
 #define RULE_20_HEAD_CLASS NULL
 #define RULE_20_LAZY 0
+#define RULE_20_CLASS WC_NOUN
 
 /* Rule 21: .+olov */
 static const char *const rule_21_stem_ends[] = {
@@ -780,6 +732,7 @@ static const char *const rule_21_suffixes[] = {
 #define RULE_21_HEAD_MODE HEAD_ANY
 #define RULE_21_HEAD_CLASS NULL
 #define RULE_21_LAZY 0
+#define RULE_21_CLASS WC_NOUN
 
 /* Rule 22: .+ol */
 static const char *const rule_22_stem_ends[] = {
@@ -800,6 +753,7 @@ static const char *const rule_22_suffixes[] = {
 #define RULE_22_HEAD_MODE HEAD_ANY
 #define RULE_22_HEAD_CLASS NULL
 #define RULE_22_LAZY 0
+#define RULE_22_CLASS WC_NOUN
 
 /* Rule 23: .+lem */
 static const char *const rule_23_stem_ends[] = {
@@ -822,6 +776,7 @@ static const char *const rule_23_suffixes[] = {
 #define RULE_23_HEAD_MODE HEAD_ANY
 #define RULE_23_HEAD_CLASS NULL
 #define RULE_23_LAZY 0
+#define RULE_23_CLASS WC_NOUN
 
 /* Rule 24: .*(g|h|s)ram */
 static const char *const rule_24_stem_ends[] = {
@@ -844,6 +799,7 @@ static const char *const rule_24_suffixes[] = {
 #define RULE_24_HEAD_MODE HEAD_ANY
 #define RULE_24_HEAD_CLASS NULL
 #define RULE_24_LAZY 0
+#define RULE_24_CLASS WC_NOUN
 
 /* Rule 25: .+(a|d|e|o)r */
 static const char *const rule_25_stem_ends[] = {
@@ -868,6 +824,7 @@ static const char *const rule_25_suffixes[] = {
 #define RULE_25_HEAD_MODE HEAD_ANY
 #define RULE_25_HEAD_CLASS NULL
 #define RULE_25_LAZY 0
+#define RULE_25_CLASS WC_NOUN
 
 /* Rule 26: .+(e|i)s */
 static const char *const rule_26_stem_ends[] = {
@@ -887,6 +844,7 @@ static const char *const rule_26_suffixes[] = {
 #define RULE_26_HEAD_MODE HEAD_ANY
 #define RULE_26_HEAD_CLASS NULL
 #define RULE_26_LAZY 0
+#define RULE_26_CLASS WC_NOUN
 
 /* Rule 27: .+(t|n|j|k|j|t|b|g|v)aš */
 static const char *const rule_27_stem_ends[] = {
@@ -914,6 +872,7 @@ static const char *const rule_27_suffixes[] = {
 #define RULE_27_HEAD_MODE HEAD_ANY
 #define RULE_27_HEAD_CLASS NULL
 #define RULE_27_LAZY 0
+#define RULE_27_CLASS WC_NOUN
 
 /* Rule 28: .+(e|i)š */
 static const char *const rule_28_stem_ends[] = {
@@ -936,6 +895,7 @@ static const char *const rule_28_suffixes[] = {
 #define RULE_28_HEAD_MODE HEAD_ANY
 #define RULE_28_HEAD_CLASS NULL
 #define RULE_28_LAZY 0
+#define RULE_28_CLASS WC_NOUN
 
 /* Rule 29: .+ikat */
 static const char *const rule_29_stem_ends[] = {
@@ -957,6 +917,7 @@ static const char *const rule_29_suffixes[] = {
 #define RULE_29_HEAD_MODE HEAD_ANY
 #define RULE_29_HEAD_CLASS NULL
 #define RULE_29_LAZY 0
+#define RULE_29_CLASS WC_NOUN
 
 /* Rule 30: .+lat */
 static const char *const rule_30_stem_ends[] = {
@@ -978,6 +939,7 @@ static const char *const rule_30_suffixes[] = {
 #define RULE_30_HEAD_MODE HEAD_ANY
 #define RULE_30_HEAD_CLASS NULL
 #define RULE_30_LAZY 0
+#define RULE_30_CLASS WC_NOUN
 
 /* Rule 31: .+ed */
 static const char *const rule_31_stem_ends[] = {
@@ -997,6 +959,7 @@ static const char *const rule_31_suffixes[] = {
 #define RULE_31_HEAD_MODE HEAD_ANY
 #define RULE_31_HEAD_CLASS NULL
 #define RULE_31_LAZY 0
+#define RULE_31_CLASS WC_VERB_E
 
 /* Rule 32: .+(č|ć|đ|š|ž) */
 static const char *const rule_32_stem_ends[] = {
@@ -1016,6 +979,7 @@ static const char *const rule_32_suffixes[] = {
 #define RULE_32_HEAD_MODE HEAD_ANY
 #define RULE_32_HEAD_CLASS NULL
 #define RULE_32_LAZY 0
+#define RULE_32_CLASS WC_VERB_E
 
 /* Rule 33: .+et */
 static const char *const rule_33_stem_ends[] = {
@@ -1037,6 +1001,7 @@ static const char *const rule_33_suffixes[] = {
 #define RULE_33_HEAD_MODE HEAD_ANY
 #define RULE_33_HEAD_CLASS NULL
 #define RULE_33_LAZY 0
+#define RULE_33_CLASS WC_NOUN
 
 /* Rule 34: .+(e|i|k|o)st */
 static const char *const rule_34_stem_ends[] = {
@@ -1062,6 +1027,7 @@ static const char *const rule_34_suffixes[] = {
 #define RULE_34_HEAD_MODE HEAD_ANY
 #define RULE_34_HEAD_CLASS NULL
 #define RULE_34_LAZY 0
+#define RULE_34_CLASS WC_NOUN
 
 /* Rule 35: .+išt */
 static const char *const rule_35_stem_ends[] = {
@@ -1080,6 +1046,7 @@ static const char *const rule_35_suffixes[] = {
 #define RULE_35_HEAD_MODE HEAD_ANY
 #define RULE_35_HEAD_CLASS NULL
 #define RULE_35_LAZY 0
+#define RULE_35_CLASS WC_NOUN
 
 /* Rule 36: .+ova */
 static const char *const rule_36_stem_ends[] = {
@@ -1105,6 +1072,7 @@ static const char *const rule_36_suffixes[] = {
 #define RULE_36_HEAD_MODE HEAD_ANY
 #define RULE_36_HEAD_CLASS NULL
 #define RULE_36_LAZY 0
+#define RULE_36_CLASS WC_VERB_A
 
 /* Rule 37: .+(a|e|i)v */
 static const char *const rule_37_stem_ends[] = {
@@ -1148,6 +1116,7 @@ static const char *const rule_37_suffixes[] = {
 #define RULE_37_HEAD_MODE HEAD_ANY
 #define RULE_37_HEAD_CLASS NULL
 #define RULE_37_LAZY 0
+#define RULE_37_CLASS WC_ADJ
 
 /* Rule 38: .+[^dkml]ov */
 static const char *const rule_38_stem_ends[] = {
@@ -1188,6 +1157,7 @@ static const char *const rule_38_suffixes[] = {
 #define RULE_38_HEAD_MODE HEAD_ANY
 #define RULE_38_HEAD_CLASS NULL
 #define RULE_38_LAZY 0
+#define RULE_38_CLASS WC_ADJ
 
 /* Rule 39: .+(m|l)ov */
 static const char *const rule_39_stem_ends[] = {
@@ -1209,6 +1179,7 @@ static const char *const rule_39_suffixes[] = {
 #define RULE_39_HEAD_MODE HEAD_ANY
 #define RULE_39_HEAD_CLASS NULL
 #define RULE_39_LAZY 0
+#define RULE_39_CLASS WC_NOUN
 
 /* Rule 40: .+el */
 static const char *const rule_40_stem_ends[] = {
@@ -1249,6 +1220,7 @@ static const char *const rule_40_suffixes[] = {
 #define RULE_40_HEAD_MODE HEAD_ANY
 #define RULE_40_HEAD_CLASS NULL
 #define RULE_40_LAZY 0
+#define RULE_40_CLASS WC_ADJ
 
 /* Rule 41: .+(a|e|š)nj */
 static const char *const rule_41_stem_ends[] = {
@@ -1294,42 +1266,14 @@ static const char *const rule_41_suffixes[] = {
 #define RULE_41_HEAD_MODE HEAD_ANY
 #define RULE_41_HEAD_CLASS NULL
 #define RULE_41_LAZY 0
+#define RULE_41_CLASS WC_ADJ
 
-/* Rule 42: .+čin */
+/* Rule 42: .+roši */
 static const char *const rule_42_stem_ends[] = {
-    "čin",
+    "roši",
 };
 #define RULE_42_N_STEM_ENDS 1
 static const char *const rule_42_suffixes[] = {
-    "",
-    "a",
-    "u",
-    "i",
-    "o",
-    "e",
-    "og",
-    "om",
-    "im",
-    "ih",
-    "oj",
-    "ama",
-    "ome",
-    "omu",
-    "oga",
-    "ima",
-};
-#define RULE_42_N_SUFFIXES 16
-#define RULE_42_MIN_EXTRA 1
-#define RULE_42_HEAD_MODE HEAD_ANY
-#define RULE_42_HEAD_CLASS NULL
-#define RULE_42_LAZY 0
-
-/* Rule 43: .+roši */
-static const char *const rule_43_stem_ends[] = {
-    "roši",
-};
-#define RULE_43_N_STEM_ENDS 1
-static const char *const rule_43_suffixes[] = {
     "m",
     "t",
     "h",
@@ -1347,18 +1291,19 @@ static const char *const rule_43_suffixes[] = {
     "še",
     "vši",
 };
-#define RULE_43_N_SUFFIXES 16
-#define RULE_43_MIN_EXTRA 1
-#define RULE_43_HEAD_MODE HEAD_ANY
-#define RULE_43_HEAD_CLASS NULL
-#define RULE_43_LAZY 0
+#define RULE_42_N_SUFFIXES 16
+#define RULE_42_MIN_EXTRA 1
+#define RULE_42_HEAD_MODE HEAD_ANY
+#define RULE_42_HEAD_CLASS NULL
+#define RULE_42_LAZY 0
+#define RULE_42_CLASS WC_VERB_I
 
-/* Rule 44: .+oš */
-static const char *const rule_44_stem_ends[] = {
+/* Rule 43: .+oš */
+static const char *const rule_43_stem_ends[] = {
     "oš",
 };
-#define RULE_44_N_STEM_ENDS 1
-static const char *const rule_44_suffixes[] = {
+#define RULE_43_N_STEM_ENDS 1
+static const char *const rule_43_suffixes[] = {
     "",
     "i",
     "a",
@@ -1386,18 +1331,59 @@ static const char *const rule_44_suffixes[] = {
     "ijima",
     "ijega",
 };
+#define RULE_43_N_SUFFIXES 26
+#define RULE_43_MIN_EXTRA 1
+#define RULE_43_HEAD_MODE HEAD_ANY
+#define RULE_43_HEAD_CLASS NULL
+#define RULE_43_LAZY 0
+#define RULE_43_CLASS WC_ADJ
+
+/* Rule 44: .+(e|o)vit */
+static const char *const rule_44_stem_ends[] = {
+    "evit",
+    "ovit",
+};
+#define RULE_44_N_STEM_ENDS 2
+static const char *const rule_44_suffixes[] = {
+    "",
+    "i",
+    "e",
+    "o",
+    "a",
+    "u",
+    "og",
+    "om",
+    "im",
+    "ih",
+    "oj",
+    "iji",
+    "ije",
+    "ija",
+    "oga",
+    "ome",
+    "omu",
+    "ima",
+    "ijem",
+    "ijim",
+    "ijih",
+    "ijoj",
+    "ijeg",
+    "ijima",
+    "ijega",
+    "ijemu",
+};
 #define RULE_44_N_SUFFIXES 26
 #define RULE_44_MIN_EXTRA 1
 #define RULE_44_HEAD_MODE HEAD_ANY
 #define RULE_44_HEAD_CLASS NULL
 #define RULE_44_LAZY 0
+#define RULE_44_CLASS WC_ADJ
 
-/* Rule 45: .+(e|o)vit */
+/* Rule 45: .+ast */
 static const char *const rule_45_stem_ends[] = {
-    "evit",
-    "ovit",
+    "ast",
 };
-#define RULE_45_N_STEM_ENDS 2
+#define RULE_45_N_STEM_ENDS 1
 static const char *const rule_45_suffixes[] = {
     "",
     "i",
@@ -1431,52 +1417,14 @@ static const char *const rule_45_suffixes[] = {
 #define RULE_45_HEAD_MODE HEAD_ANY
 #define RULE_45_HEAD_CLASS NULL
 #define RULE_45_LAZY 0
+#define RULE_45_CLASS WC_ADJ
 
-/* Rule 46: .+ast */
+/* Rule 46: .+k */
 static const char *const rule_46_stem_ends[] = {
-    "ast",
+    "k",
 };
 #define RULE_46_N_STEM_ENDS 1
 static const char *const rule_46_suffixes[] = {
-    "",
-    "i",
-    "e",
-    "o",
-    "a",
-    "u",
-    "og",
-    "om",
-    "im",
-    "ih",
-    "oj",
-    "iji",
-    "ije",
-    "ija",
-    "oga",
-    "ome",
-    "omu",
-    "ima",
-    "ijem",
-    "ijim",
-    "ijih",
-    "ijoj",
-    "ijeg",
-    "ijima",
-    "ijega",
-    "ijemu",
-};
-#define RULE_46_N_SUFFIXES 26
-#define RULE_46_MIN_EXTRA 1
-#define RULE_46_HEAD_MODE HEAD_ANY
-#define RULE_46_HEAD_CLASS NULL
-#define RULE_46_LAZY 0
-
-/* Rule 47: .+k */
-static const char *const rule_47_stem_ends[] = {
-    "k",
-};
-#define RULE_47_N_STEM_ENDS 1
-static const char *const rule_47_suffixes[] = {
     "",
     "i",
     "a",
@@ -1505,21 +1453,22 @@ static const char *const rule_47_suffixes[] = {
     "ijima",
     "ijega",
 };
-#define RULE_47_N_SUFFIXES 27
-#define RULE_47_MIN_EXTRA 1
-#define RULE_47_HEAD_MODE HEAD_ANY
-#define RULE_47_HEAD_CLASS NULL
-#define RULE_47_LAZY 0
+#define RULE_46_N_SUFFIXES 27
+#define RULE_46_MIN_EXTRA 1
+#define RULE_46_HEAD_MODE HEAD_ANY
+#define RULE_46_HEAD_CLASS NULL
+#define RULE_46_LAZY 0
+#define RULE_46_CLASS WC_ADJ
 
-/* Rule 48: .+(e|a|i|u)va */
-static const char *const rule_48_stem_ends[] = {
+/* Rule 47: .+(e|a|i|u)va */
+static const char *const rule_47_stem_ends[] = {
     "ava",
     "eva",
     "iva",
     "uva",
 };
-#define RULE_48_N_STEM_ENDS 4
-static const char *const rule_48_suffixes[] = {
+#define RULE_47_N_STEM_ENDS 4
+static const char *const rule_47_suffixes[] = {
     "",
     "h",
     "j",
@@ -1549,18 +1498,19 @@ static const char *const rule_48_suffixes[] = {
     "še",
     "jući",
 };
-#define RULE_48_N_SUFFIXES 28
-#define RULE_48_MIN_EXTRA 1
-#define RULE_48_HEAD_MODE HEAD_ANY
-#define RULE_48_HEAD_CLASS NULL
-#define RULE_48_LAZY 0
+#define RULE_47_N_SUFFIXES 28
+#define RULE_47_MIN_EXTRA 1
+#define RULE_47_HEAD_MODE HEAD_ANY
+#define RULE_47_HEAD_CLASS NULL
+#define RULE_47_LAZY 0
+#define RULE_47_CLASS WC_VERB_A
 
-/* Rule 49: .+ir */
-static const char *const rule_49_stem_ends[] = {
+/* Rule 48: .+ir */
+static const char *const rule_48_stem_ends[] = {
     "ir",
 };
-#define RULE_49_N_STEM_ENDS 1
-static const char *const rule_49_suffixes[] = {
+#define RULE_48_N_STEM_ENDS 1
+static const char *const rule_48_suffixes[] = {
     "uj",
     "al",
     "an",
@@ -1594,18 +1544,19 @@ static const char *const rule_49_suffixes[] = {
     "ujući",
     "ajući",
 };
-#define RULE_49_N_SUFFIXES 32
-#define RULE_49_MIN_EXTRA 1
-#define RULE_49_HEAD_MODE HEAD_ANY
-#define RULE_49_HEAD_CLASS NULL
-#define RULE_49_LAZY 0
+#define RULE_48_N_SUFFIXES 32
+#define RULE_48_MIN_EXTRA 1
+#define RULE_48_HEAD_MODE HEAD_ANY
+#define RULE_48_HEAD_CLASS NULL
+#define RULE_48_LAZY 0
+#define RULE_48_CLASS WC_VERB_A
 
-/* Rule 50: .+ač */
-static const char *const rule_50_stem_ends[] = {
+/* Rule 49: .+ač */
+static const char *const rule_49_stem_ends[] = {
     "ač",
 };
-#define RULE_50_N_STEM_ENDS 1
-static const char *const rule_50_suffixes[] = {
+#define RULE_49_N_STEM_ENDS 1
+static const char *const rule_49_suffixes[] = {
     "i",
     "e",
     "io",
@@ -1630,18 +1581,19 @@ static const char *const rule_50_suffixes[] = {
     "iše",
     "eći",
 };
-#define RULE_50_N_SUFFIXES 23
-#define RULE_50_MIN_EXTRA 1
-#define RULE_50_HEAD_MODE HEAD_ANY
-#define RULE_50_HEAD_CLASS NULL
-#define RULE_50_LAZY 0
+#define RULE_49_N_SUFFIXES 23
+#define RULE_49_MIN_EXTRA 1
+#define RULE_49_HEAD_MODE HEAD_ANY
+#define RULE_49_HEAD_CLASS NULL
+#define RULE_49_LAZY 0
+#define RULE_49_CLASS WC_VERB_I
 
-/* Rule 51: .+ača */
-static const char *const rule_51_stem_ends[] = {
+/* Rule 50: .+ača */
+static const char *const rule_50_stem_ends[] = {
     "ača",
 };
-#define RULE_51_N_STEM_ENDS 1
-static const char *const rule_51_suffixes[] = {
+#define RULE_50_N_STEM_ENDS 1
+static const char *const rule_50_suffixes[] = {
     "o",
     "m",
     "t",
@@ -1663,26 +1615,22 @@ static const char *const rule_51_suffixes[] = {
     "š",
     "smo",
     "ste",
-    "smo",
-    "ste",
     "še",
     "vši",
 };
-#define RULE_51_N_SUFFIXES 25
-#define RULE_51_MIN_EXTRA 1
-#define RULE_51_HEAD_MODE HEAD_ANY
-#define RULE_51_HEAD_CLASS NULL
-#define RULE_51_LAZY 0
+#define RULE_50_N_SUFFIXES 23
+#define RULE_50_MIN_EXTRA 1
+#define RULE_50_HEAD_MODE HEAD_ANY
+#define RULE_50_HEAD_CLASS NULL
+#define RULE_50_LAZY 0
+#define RULE_50_CLASS WC_VERB_A
 
-/* Rule 52: .+n */
-static const char *const rule_52_stem_ends[] = {
+/* Rule 51: .+n */
+static const char *const rule_51_stem_ends[] = {
     "n",
 };
-#define RULE_52_N_STEM_ENDS 1
-static const char *const rule_52_suffixes[] = {
-    "e",
-    "u",
-    "i",
+#define RULE_51_N_STEM_ENDS 1
+static const char *const rule_51_suffixes[] = {
     "em",
     "uo",
     "ut",
@@ -1711,23 +1659,22 @@ static const char *const rule_52_suffixes[] = {
     "utima",
     "uvši",
 };
-#define RULE_52_N_SUFFIXES 30
-#define RULE_52_MIN_EXTRA 1
-#define RULE_52_HEAD_MODE HEAD_ANY
-#define RULE_52_HEAD_CLASS NULL
-#define RULE_52_LAZY 0
+#define RULE_51_N_SUFFIXES 27
+#define RULE_51_MIN_EXTRA 1
+#define RULE_51_HEAD_MODE HEAD_ANY
+#define RULE_51_HEAD_CLASS NULL
+#define RULE_51_LAZY 0
+#define RULE_51_CLASS WC_VERB_E
 
-/* Rule 53: .+ni */
-static const char *const rule_53_stem_ends[] = {
+/* Rule 52: .+ni */
+static const char *const rule_52_stem_ends[] = {
     "ni",
 };
-#define RULE_53_N_STEM_ENDS 1
-static const char *const rule_53_suffixes[] = {
+#define RULE_52_N_STEM_ENDS 1
+static const char *const rule_52_suffixes[] = {
     "m",
     "o",
     "ti",
-    "mo",
-    "te",
     "mo",
     "te",
     "la",
@@ -1739,14 +1686,15 @@ static const char *const rule_53_suffixes[] = {
     "ste",
     "vši",
 };
-#define RULE_53_N_SUFFIXES 15
-#define RULE_53_MIN_EXTRA 1
-#define RULE_53_HEAD_MODE HEAD_ANY
-#define RULE_53_HEAD_CLASS NULL
-#define RULE_53_LAZY 0
+#define RULE_52_N_SUFFIXES 13
+#define RULE_52_MIN_EXTRA 1
+#define RULE_52_HEAD_MODE HEAD_ANY
+#define RULE_52_HEAD_CLASS NULL
+#define RULE_52_LAZY 0
+#define RULE_52_CLASS WC_VERB_I
 
-/* Rule 54: .+((a|r|i|p|e|u)st|[^o]g|ik|uc|oj|aj|lj|ak|ck|čk|šk|uk|nj|im|ar|at|et|št|it|ot|ut|zn|zv)a */
-static const char *const rule_54_stem_ends[] = {
+/* Rule 53: .+((a|r|i|p|e|u)st|[^o]g|ik|uc|oj|aj|lj|ak|ck|čk|šk|uk|nj|im|ar|at|et|št|it|ot|ut|zn|zv)a */
+static const char *const rule_53_stem_ends[] = {
     "[^o]ga",
     "aja",
     "aka",
@@ -1776,8 +1724,8 @@ static const char *const rule_54_stem_ends[] = {
     "ška",
     "šta",
 };
-#define RULE_54_N_STEM_ENDS 28
-static const char *const rule_54_suffixes[] = {
+#define RULE_53_N_STEM_ENDS 28
+static const char *const rule_53_suffixes[] = {
     "t",
     "h",
     "o",
@@ -1808,18 +1756,19 @@ static const char *const rule_54_suffixes[] = {
     "vši",
     "jući",
 };
-#define RULE_54_N_SUFFIXES 29
-#define RULE_54_MIN_EXTRA 1
-#define RULE_54_HEAD_MODE HEAD_ANY
-#define RULE_54_HEAD_CLASS NULL
-#define RULE_54_LAZY 0
+#define RULE_53_N_SUFFIXES 29
+#define RULE_53_MIN_EXTRA 1
+#define RULE_53_HEAD_MODE HEAD_ANY
+#define RULE_53_HEAD_CLASS NULL
+#define RULE_53_LAZY 0
+#define RULE_53_CLASS WC_VERB_A
 
-/* Rule 55: .+ur */
-static const char *const rule_55_stem_ends[] = {
+/* Rule 54: .+ur */
+static const char *const rule_54_stem_ends[] = {
     "ur",
 };
-#define RULE_55_N_STEM_ENDS 1
-static const char *const rule_55_suffixes[] = {
+#define RULE_54_N_STEM_ENDS 1
+static const char *const rule_54_suffixes[] = {
     "al",
     "at",
     "ah",
@@ -1848,20 +1797,21 @@ static const char *const rule_55_suffixes[] = {
     "aše",
     "ajući",
 };
-#define RULE_55_N_SUFFIXES 27
-#define RULE_55_MIN_EXTRA 1
-#define RULE_55_HEAD_MODE HEAD_ANY
-#define RULE_55_HEAD_CLASS NULL
-#define RULE_55_LAZY 0
+#define RULE_54_N_SUFFIXES 27
+#define RULE_54_MIN_EXTRA 1
+#define RULE_54_HEAD_MODE HEAD_ANY
+#define RULE_54_HEAD_CLASS NULL
+#define RULE_54_LAZY 0
+#define RULE_54_CLASS WC_VERB_A
 
-/* Rule 56: .+(a|i|o)staj */
-static const char *const rule_56_stem_ends[] = {
+/* Rule 55: .+(a|i|o)staj */
+static const char *const rule_55_stem_ends[] = {
     "astaj",
     "istaj",
     "ostaj",
 };
-#define RULE_56_N_STEM_ENDS 3
-static const char *const rule_56_suffixes[] = {
+#define RULE_55_N_STEM_ENDS 3
+static const char *const rule_55_suffixes[] = {
     "",
     "e",
     "u",
@@ -1885,14 +1835,15 @@ static const char *const rule_56_suffixes[] = {
     "aše",
     "ući",
 };
-#define RULE_56_N_SUFFIXES 22
-#define RULE_56_MIN_EXTRA 1
-#define RULE_56_HEAD_MODE HEAD_ANY
-#define RULE_56_HEAD_CLASS NULL
-#define RULE_56_LAZY 0
+#define RULE_55_N_SUFFIXES 22
+#define RULE_55_MIN_EXTRA 1
+#define RULE_55_HEAD_MODE HEAD_ANY
+#define RULE_55_HEAD_CLASS NULL
+#define RULE_55_LAZY 0
+#define RULE_55_CLASS WC_VERB_E
 
-/* Rule 57: .+(b|c|č|ć|d|e|f|g|j|k|n|r|t|u|v)a */
-static const char *const rule_57_stem_ends[] = {
+/* Rule 56: .+(b|c|č|ć|d|e|f|g|j|k|n|r|t|u|v)a */
+static const char *const rule_56_stem_ends[] = {
     "ba",
     "ca",
     "da",
@@ -1909,8 +1860,8 @@ static const char *const rule_57_stem_ends[] = {
     "ća",
     "ča",
 };
-#define RULE_57_N_STEM_ENDS 15
-static const char *const rule_57_suffixes[] = {
+#define RULE_56_N_STEM_ENDS 15
+static const char *const rule_56_suffixes[] = {
     "l",
     "lu",
     "li",
@@ -1928,22 +1879,23 @@ static const char *const rule_57_suffixes[] = {
     "lome",
     "lomu",
 };
-#define RULE_57_N_SUFFIXES 16
-#define RULE_57_MIN_EXTRA 1
-#define RULE_57_HEAD_MODE HEAD_ANY
-#define RULE_57_HEAD_CLASS NULL
-#define RULE_57_LAZY 0
+#define RULE_56_N_SUFFIXES 16
+#define RULE_56_MIN_EXTRA 1
+#define RULE_56_HEAD_MODE HEAD_ANY
+#define RULE_56_HEAD_CLASS NULL
+#define RULE_56_LAZY 0
+#define RULE_56_CLASS WC_L_PARTICIPLE
 
-/* Rule 58: .+(t|č|j|ž|š)aj */
-static const char *const rule_58_stem_ends[] = {
+/* Rule 57: .+(t|č|j|ž|š)aj */
+static const char *const rule_57_stem_ends[] = {
     "jaj",
     "taj",
     "čaj",
     "šaj",
     "žaj",
 };
-#define RULE_58_N_STEM_ENDS 5
-static const char *const rule_58_suffixes[] = {
+#define RULE_57_N_STEM_ENDS 5
+static const char *const rule_57_suffixes[] = {
     "",
     "a",
     "e",
@@ -1956,14 +1908,15 @@ static const char *const rule_58_suffixes[] = {
     "ima",
     "evima",
 };
-#define RULE_58_N_SUFFIXES 11
-#define RULE_58_MIN_EXTRA 1
-#define RULE_58_HEAD_MODE HEAD_ANY
-#define RULE_58_HEAD_CLASS NULL
-#define RULE_58_LAZY 0
+#define RULE_57_N_SUFFIXES 11
+#define RULE_57_MIN_EXTRA 1
+#define RULE_57_HEAD_MODE HEAD_ANY
+#define RULE_57_HEAD_CLASS NULL
+#define RULE_57_LAZY 0
+#define RULE_57_CLASS WC_NOUN
 
-/* Rule 59: .+([^o]m|ič|nč|uč|b|c|ć|d|đ|h|j|k|l|n|p|r|s|š|v|z|ž)a */
-static const char *const rule_59_stem_ends[] = {
+/* Rule 58: .+([^o]m|ič|nč|uč|b|c|ć|d|đ|h|j|k|l|n|p|r|s|š|v|z|ž)a */
+static const char *const rule_58_stem_ends[] = {
     "[^o]ma",
     "ba",
     "ca",
@@ -1986,8 +1939,8 @@ static const char *const rule_59_stem_ends[] = {
     "ša",
     "ža",
 };
-#define RULE_59_N_STEM_ENDS 21
-static const char *const rule_59_suffixes[] = {
+#define RULE_58_N_STEM_ENDS 21
+static const char *const rule_58_suffixes[] = {
     "t",
     "h",
     "o",
@@ -2016,20 +1969,21 @@ static const char *const rule_59_suffixes[] = {
     "vši",
     "jući",
 };
-#define RULE_59_N_SUFFIXES 27
-#define RULE_59_MIN_EXTRA 1
-#define RULE_59_HEAD_MODE HEAD_ANY
-#define RULE_59_HEAD_CLASS NULL
-#define RULE_59_LAZY 0
+#define RULE_58_N_SUFFIXES 27
+#define RULE_58_MIN_EXTRA 1
+#define RULE_58_HEAD_MODE HEAD_ANY
+#define RULE_58_HEAD_CLASS NULL
+#define RULE_58_LAZY 0
+#define RULE_58_CLASS WC_VERB_A
 
-/* Rule 60: .+(a|i|o)sta */
-static const char *const rule_60_stem_ends[] = {
+/* Rule 59: .+(a|i|o)sta */
+static const char *const rule_59_stem_ends[] = {
     "asta",
     "ista",
     "osta",
 };
-#define RULE_60_N_STEM_ENDS 3
-static const char *const rule_60_suffixes[] = {
+#define RULE_59_N_STEM_ENDS 3
+static const char *const rule_59_suffixes[] = {
     "t",
     "o",
     "de",
@@ -2037,10 +1991,6 @@ static const char *const rule_60_suffixes[] = {
     "ne",
     "nu",
     "du",
-    "la",
-    "li",
-    "lo",
-    "le",
     "nem",
     "dem",
     "doh",
@@ -2058,18 +2008,19 @@ static const char *const rule_60_suffixes[] = {
     "doste",
     "doše",
 };
-#define RULE_60_N_SUFFIXES 27
-#define RULE_60_MIN_EXTRA 1
-#define RULE_60_HEAD_MODE HEAD_ANY
-#define RULE_60_HEAD_CLASS NULL
-#define RULE_60_LAZY 0
+#define RULE_59_N_SUFFIXES 23
+#define RULE_59_MIN_EXTRA 1
+#define RULE_59_HEAD_MODE HEAD_ANY
+#define RULE_59_HEAD_CLASS NULL
+#define RULE_59_LAZY 0
+#define RULE_59_CLASS WC_VERB_E
 
-/* Rule 61: .+ta */
-static const char *const rule_61_stem_ends[] = {
+/* Rule 60: .+ta */
+static const char *const rule_60_stem_ends[] = {
     "ta",
 };
-#define RULE_61_N_STEM_ENDS 1
-static const char *const rule_61_suffixes[] = {
+#define RULE_60_N_STEM_ENDS 1
+static const char *const rule_60_suffixes[] = {
     "n",
     "j",
     "o",
@@ -2080,10 +2031,6 @@ static const char *const rule_61_suffixes[] = {
     "mo",
     "te",
     "ju",
-    "la",
-    "lo",
-    "le",
-    "li",
     "na",
     "no",
     "ni",
@@ -2096,18 +2043,19 @@ static const char *const rule_61_suffixes[] = {
     "še",
     "vši",
 };
-#define RULE_61_N_SUFFIXES 25
-#define RULE_61_MIN_EXTRA 1
-#define RULE_61_HEAD_MODE HEAD_ANY
-#define RULE_61_HEAD_CLASS NULL
-#define RULE_61_LAZY 0
+#define RULE_60_N_SUFFIXES 21
+#define RULE_60_MIN_EXTRA 1
+#define RULE_60_HEAD_MODE HEAD_ANY
+#define RULE_60_HEAD_CLASS NULL
+#define RULE_60_LAZY 0
+#define RULE_60_CLASS WC_VERB_A
 
-/* Rule 62: .+inj */
-static const char *const rule_62_stem_ends[] = {
+/* Rule 61: .+inj */
+static const char *const rule_61_stem_ends[] = {
     "inj",
 };
-#define RULE_62_N_STEM_ENDS 1
-static const char *const rule_62_suffixes[] = {
+#define RULE_61_N_STEM_ENDS 1
+static const char *const rule_61_suffixes[] = {
     "em",
     "at",
     "ah",
@@ -2125,18 +2073,19 @@ static const char *const rule_62_suffixes[] = {
     "aste",
     "aše",
 };
-#define RULE_62_N_SUFFIXES 16
-#define RULE_62_MIN_EXTRA 1
-#define RULE_62_HEAD_MODE HEAD_ANY
-#define RULE_62_HEAD_CLASS NULL
-#define RULE_62_LAZY 0
+#define RULE_61_N_SUFFIXES 16
+#define RULE_61_MIN_EXTRA 1
+#define RULE_61_HEAD_MODE HEAD_ANY
+#define RULE_61_HEAD_CLASS NULL
+#define RULE_61_LAZY 0
+#define RULE_61_CLASS WC_VERB_A
 
-/* Rule 63: .+as */
-static const char *const rule_63_stem_ends[] = {
+/* Rule 62: .+as */
+static const char *const rule_62_stem_ends[] = {
     "as",
 };
-#define RULE_63_N_STEM_ENDS 1
-static const char *const rule_63_suffixes[] = {
+#define RULE_62_N_STEM_ENDS 1
+static const char *const rule_62_suffixes[] = {
     "te",
     "li",
     "ti",
@@ -2152,14 +2101,15 @@ static const char *const rule_63_suffixes[] = {
     "teš",
     "tući",
 };
-#define RULE_63_N_SUFFIXES 14
-#define RULE_63_MIN_EXTRA 1
-#define RULE_63_HEAD_MODE HEAD_ANY
-#define RULE_63_HEAD_CLASS NULL
-#define RULE_63_LAZY 0
+#define RULE_62_N_SUFFIXES 14
+#define RULE_62_MIN_EXTRA 1
+#define RULE_62_HEAD_MODE HEAD_ANY
+#define RULE_62_HEAD_CLASS NULL
+#define RULE_62_LAZY 0
+#define RULE_62_CLASS WC_VERB_E
 
-/* Rule 64: .+(elj|ulj|tit|ac|ič|od|oj|et|av|ov)i */
-static const char *const rule_64_stem_ends[] = {
+/* Rule 63: .+(elj|ulj|tit|ac|ič|od|oj|et|av|ov)i */
+static const char *const rule_63_stem_ends[] = {
     "aci",
     "avi",
     "elji",
@@ -2171,8 +2121,8 @@ static const char *const rule_64_stem_ends[] = {
     "titi",
     "ulji",
 };
-#define RULE_64_N_STEM_ENDS 10
-static const char *const rule_64_suffixes[] = {
+#define RULE_63_N_STEM_ENDS 10
+static const char *const rule_63_suffixes[] = {
     "m",
     "t",
     "h",
@@ -2191,14 +2141,15 @@ static const char *const rule_64_suffixes[] = {
     "vši",
     "eći",
 };
-#define RULE_64_N_SUFFIXES 17
-#define RULE_64_MIN_EXTRA 1
-#define RULE_64_HEAD_MODE HEAD_ANY
-#define RULE_64_HEAD_CLASS NULL
-#define RULE_64_LAZY 0
+#define RULE_63_N_SUFFIXES 17
+#define RULE_63_MIN_EXTRA 1
+#define RULE_63_HEAD_MODE HEAD_ANY
+#define RULE_63_HEAD_CLASS NULL
+#define RULE_63_LAZY 0
+#define RULE_63_CLASS WC_VERB_I
 
-/* Rule 65: .+(tit|jeb|ar|ed|uš|ič)i */
-static const char *const rule_65_stem_ends[] = {
+/* Rule 64: .+(tit|jeb|ar|ed|uš|ič)i */
+static const char *const rule_64_stem_ends[] = {
     "ari",
     "edi",
     "iči",
@@ -2206,8 +2157,8 @@ static const char *const rule_65_stem_ends[] = {
     "titi",
     "uši",
 };
-#define RULE_65_N_STEM_ENDS 6
-static const char *const rule_65_suffixes[] = {
+#define RULE_64_N_STEM_ENDS 6
+static const char *const rule_64_suffixes[] = {
     "t",
     "m",
     "h",
@@ -2234,14 +2185,15 @@ static const char *const rule_65_suffixes[] = {
     "ješ",
     "vši",
 };
-#define RULE_65_N_SUFFIXES 25
-#define RULE_65_MIN_EXTRA 1
-#define RULE_65_HEAD_MODE HEAD_ANY
-#define RULE_65_HEAD_CLASS NULL
-#define RULE_65_LAZY 0
+#define RULE_64_N_SUFFIXES 25
+#define RULE_64_MIN_EXTRA 1
+#define RULE_64_HEAD_MODE HEAD_ANY
+#define RULE_64_HEAD_CLASS NULL
+#define RULE_64_LAZY 0
+#define RULE_64_CLASS WC_VERB_I
 
-/* Rule 66: .+(b|c|č|ć|d|đ|g|h|j|k|l|m|n|p|r|s|š|t|v|z|ž)i */
-static const char *const rule_66_stem_ends[] = {
+/* Rule 65: .+(b|c|č|ć|d|đ|g|h|j|k|l|m|n|p|r|s|š|t|v|z|ž)i */
+static const char *const rule_65_stem_ends[] = {
     "bi",
     "ci",
     "di",
@@ -2264,8 +2216,8 @@ static const char *const rule_66_stem_ends[] = {
     "ši",
     "ži",
 };
-#define RULE_66_N_STEM_ENDS 21
-static const char *const rule_66_suffixes[] = {
+#define RULE_65_N_STEM_ENDS 21
+static const char *const rule_65_suffixes[] = {
     "t",
     "m",
     "h",
@@ -2293,18 +2245,19 @@ static const char *const rule_66_suffixes[] = {
     "ješ",
     "vši",
 };
-#define RULE_66_N_SUFFIXES 26
-#define RULE_66_MIN_EXTRA 1
-#define RULE_66_HEAD_MODE HEAD_ANY
-#define RULE_66_HEAD_CLASS NULL
-#define RULE_66_LAZY 0
+#define RULE_65_N_SUFFIXES 26
+#define RULE_65_MIN_EXTRA 1
+#define RULE_65_HEAD_MODE HEAD_ANY
+#define RULE_65_HEAD_CLASS NULL
+#define RULE_65_LAZY 0
+#define RULE_65_CLASS WC_VERB_I
 
-/* Rule 67: .+luč */
-static const char *const rule_67_stem_ends[] = {
+/* Rule 66: .+luč */
+static const char *const rule_66_stem_ends[] = {
     "luč",
 };
-#define RULE_67_N_STEM_ENDS 1
-static const char *const rule_67_suffixes[] = {
+#define RULE_66_N_STEM_ENDS 1
+static const char *const rule_66_suffixes[] = {
     "e",
     "i",
     "uj",
@@ -2338,90 +2291,65 @@ static const char *const rule_67_suffixes[] = {
     "uješ",
     "ujući",
 };
-#define RULE_67_N_SUFFIXES 32
+#define RULE_66_N_SUFFIXES 32
+#define RULE_66_MIN_EXTRA 1
+#define RULE_66_HEAD_MODE HEAD_ANY
+#define RULE_66_HEAD_CLASS NULL
+#define RULE_66_LAZY 0
+#define RULE_66_CLASS WC_VERB_I
+
+/* Rule 67: .+e */
+static const char *const rule_67_stem_ends[] = {
+    "e",
+};
+#define RULE_67_N_STEM_ENDS 1
+static const char *const rule_67_suffixes[] = {
+    "l",
+    "lu",
+    "li",
+    "la",
+    "le",
+    "lo",
+    "lom",
+    "lama",
+    "lima",
+};
+#define RULE_67_N_SUFFIXES 9
 #define RULE_67_MIN_EXTRA 1
 #define RULE_67_HEAD_MODE HEAD_ANY
 #define RULE_67_HEAD_CLASS NULL
 #define RULE_67_LAZY 0
+#define RULE_67_CLASS WC_L_PARTICIPLE
 
-/* Rule 68: .+jeti */
+/* Rule 68: .+i */
 static const char *const rule_68_stem_ends[] = {
-    "jeti",
+    "i",
 };
 #define RULE_68_N_STEM_ENDS 1
 static const char *const rule_68_suffixes[] = {
-    "m",
-    "t",
-    "h",
-    "o",
-    "mo",
-    "te",
-    "ti",
+    "l",
+    "lu",
     "li",
     "la",
-    "lo",
     "le",
-    "š",
-    "smo",
-    "ste",
-    "še",
+    "lo",
+    "lom",
+    "lama",
+    "lima",
 };
-#define RULE_68_N_SUFFIXES 15
+#define RULE_68_N_SUFFIXES 9
 #define RULE_68_MIN_EXTRA 1
 #define RULE_68_HEAD_MODE HEAD_ANY
 #define RULE_68_HEAD_CLASS NULL
 #define RULE_68_LAZY 0
+#define RULE_68_CLASS WC_L_PARTICIPLE
 
-/* Rule 69: .+e */
+/* Rule 69: .+at */
 static const char *const rule_69_stem_ends[] = {
-    "e",
+    "at",
 };
 #define RULE_69_N_STEM_ENDS 1
 static const char *const rule_69_suffixes[] = {
-    "l",
-    "lu",
-    "li",
-    "la",
-    "le",
-    "lo",
-    "lom",
-    "lama",
-    "lima",
-};
-#define RULE_69_N_SUFFIXES 9
-#define RULE_69_MIN_EXTRA 1
-#define RULE_69_HEAD_MODE HEAD_ANY
-#define RULE_69_HEAD_CLASS NULL
-#define RULE_69_LAZY 0
-
-/* Rule 70: .+i */
-static const char *const rule_70_stem_ends[] = {
-    "i",
-};
-#define RULE_70_N_STEM_ENDS 1
-static const char *const rule_70_suffixes[] = {
-    "l",
-    "lu",
-    "li",
-    "la",
-    "le",
-    "lo",
-    "lom",
-    "lama",
-    "lima",
-};
-#define RULE_70_N_SUFFIXES 9
-#define RULE_70_MIN_EXTRA 1
-#define RULE_70_HEAD_MODE HEAD_ANY
-#define RULE_70_HEAD_CLASS NULL
-#define RULE_70_LAZY 0
-
-/* Rule 71: .+at */
-static const char *const rule_71_stem_ends[] = {
-    "at",
-};
-#define RULE_71_N_STEM_ENDS 1
-static const char *const rule_71_suffixes[] = {
     "",
     "a",
     "u",
@@ -2449,21 +2377,20 @@ static const char *const rule_71_suffixes[] = {
     "ijemu",
     "ijima",
 };
-#define RULE_71_N_SUFFIXES 26
-#define RULE_71_MIN_EXTRA 1
-#define RULE_71_HEAD_MODE HEAD_ANY
-#define RULE_71_HEAD_CLASS NULL
-#define RULE_71_LAZY 0
+#define RULE_69_N_SUFFIXES 26
+#define RULE_69_MIN_EXTRA 1
+#define RULE_69_HEAD_MODE HEAD_ANY
+#define RULE_69_HEAD_CLASS NULL
+#define RULE_69_LAZY 0
+#define RULE_69_CLASS WC_ADJ
 
-/* Rule 72: .+et */
-static const char *const rule_72_stem_ends[] = {
+/* Rule 70: .+et */
+static const char *const rule_70_stem_ends[] = {
     "et",
 };
-#define RULE_72_N_STEM_ENDS 1
-static const char *const rule_72_suffixes[] = {
+#define RULE_70_N_STEM_ENDS 1
+static const char *const rule_70_suffixes[] = {
     "e",
-    "u",
-    "i",
     "em",
     "emo",
     "imo",
@@ -2471,16 +2398,17 @@ static const char *const rule_72_suffixes[] = {
     "ući",
     "avši",
 };
-#define RULE_72_N_SUFFIXES 9
-#define RULE_72_MIN_EXTRA 1
-#define RULE_72_HEAD_MODE HEAD_ANY
-#define RULE_72_HEAD_CLASS NULL
-#define RULE_72_LAZY 0
+#define RULE_70_N_SUFFIXES 7
+#define RULE_70_MIN_EXTRA 1
+#define RULE_70_HEAD_MODE HEAD_ANY
+#define RULE_70_HEAD_CLASS NULL
+#define RULE_70_LAZY 0
+#define RULE_70_CLASS WC_VERB_E
 
-/* Rule 73: .+? */
-static const char *const rule_73_stem_ends[] = { NULL };
-#define RULE_73_N_STEM_ENDS 0
-static const char *const rule_73_suffixes[] = {
+/* Rule 71: .+? */
+static const char *const rule_71_stem_ends[] = { NULL };
+#define RULE_71_N_STEM_ENDS 0
+static const char *const rule_71_suffixes[] = {
     "ajući",
     "alima",
     "avši",
@@ -2512,16 +2440,17 @@ static const char *const rule_73_suffixes[] = {
     "aj",
     "an",
 };
-#define RULE_73_N_SUFFIXES 30
-#define RULE_73_MIN_EXTRA 1
-#define RULE_73_HEAD_MODE HEAD_ANY
-#define RULE_73_HEAD_CLASS NULL
-#define RULE_73_LAZY 1
+#define RULE_71_N_SUFFIXES 30
+#define RULE_71_MIN_EXTRA 1
+#define RULE_71_HEAD_MODE HEAD_ANY
+#define RULE_71_HEAD_CLASS NULL
+#define RULE_71_LAZY 1
+#define RULE_71_CLASS WC_CATCH_ALL
 
-/* Rule 74: .+? */
-static const char *const rule_74_stem_ends[] = { NULL };
-#define RULE_74_N_STEM_ENDS 0
-static const char *const rule_74_suffixes[] = {
+/* Rule 72: .+? */
+static const char *const rule_72_stem_ends[] = { NULL };
+#define RULE_72_N_STEM_ENDS 0
+static const char *const rule_72_suffixes[] = {
     "anje",
     "enje",
     "anja",
@@ -2547,48 +2476,15 @@ static const char *const rule_74_suffixes[] = {
     "ena",
     "ama",
 };
-#define RULE_74_N_SUFFIXES 24
-#define RULE_74_MIN_EXTRA 1
-#define RULE_74_HEAD_MODE HEAD_ANY
-#define RULE_74_HEAD_CLASS NULL
-#define RULE_74_LAZY 1
+#define RULE_72_N_SUFFIXES 24
+#define RULE_72_MIN_EXTRA 1
+#define RULE_72_HEAD_MODE HEAD_ANY
+#define RULE_72_HEAD_CLASS NULL
+#define RULE_72_LAZY 1
+#define RULE_72_CLASS WC_CATCH_ALL
 
-/* Rule 75: .+? */
-static const char *const rule_75_stem_ends[] = { NULL };
-#define RULE_75_N_STEM_ENDS 0
-static const char *const rule_75_suffixes[] = {
-    "nijega",
-    "nijemu",
-    "nijima",
-    "nijeg",
-    "nijem",
-    "nijim",
-    "nijih",
-    "nima",
-    "niji",
-    "nije",
-    "nija",
-    "niju",
-    "noj",
-    "nom",
-    "nog",
-    "nim",
-    "nih",
-    "an",
-    "na",
-    "nu",
-    "ni",
-    "ne",
-    "no",
-};
-#define RULE_75_N_SUFFIXES 23
-#define RULE_75_MIN_EXTRA 1
-#define RULE_75_HEAD_MODE HEAD_ANY
-#define RULE_75_HEAD_CLASS NULL
-#define RULE_75_LAZY 1
-
-/* Rule 76: .+(č|ć|đ|j|š|ž) */
-static const char *const rule_76_stem_ends[] = {
+/* Rule 73: .+(č|ć|đ|j|š|ž) */
+static const char *const rule_73_stem_ends[] = {
     "j",
     "ć",
     "č",
@@ -2596,35 +2492,37 @@ static const char *const rule_76_stem_ends[] = {
     "š",
     "ž",
 };
-#define RULE_76_N_STEM_ENDS 6
-static const char *const rule_76_suffixes[] = {
+#define RULE_73_N_STEM_ENDS 6
+static const char *const rule_73_suffixes[] = {
     "emu",
 };
-#define RULE_76_N_SUFFIXES 1
-#define RULE_76_MIN_EXTRA 1
-#define RULE_76_HEAD_MODE HEAD_ANY
-#define RULE_76_HEAD_CLASS NULL
-#define RULE_76_LAZY 0
+#define RULE_73_N_SUFFIXES 1
+#define RULE_73_MIN_EXTRA 1
+#define RULE_73_HEAD_MODE HEAD_ANY
+#define RULE_73_HEAD_CLASS NULL
+#define RULE_73_LAZY 0
+#define RULE_73_CLASS WC_ADJ
 
-/* Rule 77: .+(k|n|v) */
-static const char *const rule_77_stem_ends[] = {
+/* Rule 74: .+(k|n|v) */
+static const char *const rule_74_stem_ends[] = {
     "k",
     "n",
     "v",
 };
-#define RULE_77_N_STEM_ENDS 3
-static const char *const rule_77_suffixes[] = {
+#define RULE_74_N_STEM_ENDS 3
+static const char *const rule_74_suffixes[] = {
     "ome",
     "omu",
 };
-#define RULE_77_N_SUFFIXES 2
-#define RULE_77_MIN_EXTRA 1
-#define RULE_77_HEAD_MODE HEAD_ANY
-#define RULE_77_HEAD_CLASS NULL
-#define RULE_77_LAZY 0
+#define RULE_74_N_SUFFIXES 2
+#define RULE_74_MIN_EXTRA 1
+#define RULE_74_HEAD_MODE HEAD_ANY
+#define RULE_74_HEAD_CLASS NULL
+#define RULE_74_LAZY 0
+#define RULE_74_CLASS WC_ADJ
 
-/* Rule 78: .+(č|ć|đ|š|ž|[^i]j) */
-static const char *const rule_78_stem_ends[] = {
+/* Rule 75: .+(č|ć|đ|š|ž|[^i]j) */
+static const char *const rule_75_stem_ends[] = {
     "[^i]j",
     "ć",
     "č",
@@ -2632,36 +2530,38 @@ static const char *const rule_78_stem_ends[] = {
     "š",
     "ž",
 };
-#define RULE_78_N_STEM_ENDS 6
-static const char *const rule_78_suffixes[] = {
+#define RULE_75_N_STEM_ENDS 6
+static const char *const rule_75_suffixes[] = {
     "eg",
     "ega",
 };
-#define RULE_78_N_SUFFIXES 2
-#define RULE_78_MIN_EXTRA 1
-#define RULE_78_HEAD_MODE HEAD_ANY
-#define RULE_78_HEAD_CLASS NULL
-#define RULE_78_LAZY 0
+#define RULE_75_N_SUFFIXES 2
+#define RULE_75_MIN_EXTRA 1
+#define RULE_75_HEAD_MODE HEAD_ANY
+#define RULE_75_HEAD_CLASS NULL
+#define RULE_75_LAZY 0
+#define RULE_75_CLASS WC_ADJ
 
-/* Rule 79: .*[aeiou].*ij */
-static const char *const rule_79_stem_ends[] = {
+/* Rule 76: .*[aeiou].*ij */
+static const char *const rule_76_stem_ends[] = {
     "ij",
 };
-#define RULE_79_N_STEM_ENDS 1
-static const char *const rule_79_suffixes[] = {
+#define RULE_76_N_STEM_ENDS 1
+static const char *const rule_76_suffixes[] = {
     "eg",
     "ega",
 };
-#define RULE_79_N_SUFFIXES 2
-#define RULE_79_MIN_EXTRA 1
-#define RULE_79_HEAD_MODE HEAD_SOME
-#define RULE_79_HEAD_CLASS "[aeiou]"
-#define RULE_79_LAZY 0
+#define RULE_76_N_SUFFIXES 2
+#define RULE_76_MIN_EXTRA 1
+#define RULE_76_HEAD_MODE HEAD_SOME
+#define RULE_76_HEAD_CLASS "[aeiou]"
+#define RULE_76_LAZY 0
+#define RULE_76_CLASS WC_ADJ
 
-/* Rule 80: .+? */
-static const char *const rule_80_stem_ends[] = { NULL };
-#define RULE_80_N_STEM_ENDS 0
-static const char *const rule_80_suffixes[] = {
+/* Rule 77: .+? */
+static const char *const rule_77_stem_ends[] = { NULL };
+#define RULE_77_N_STEM_ENDS 0
+static const char *const rule_77_suffixes[] = {
     "emo",
     "ete",
     "amo",
@@ -2682,11 +2582,12 @@ static const char *const rule_80_suffixes[] = {
     "e",
     "a",
 };
-#define RULE_80_N_SUFFIXES 19
-#define RULE_80_MIN_EXTRA 1
-#define RULE_80_HEAD_MODE HEAD_ANY
-#define RULE_80_HEAD_CLASS NULL
-#define RULE_80_LAZY 1
+#define RULE_77_N_SUFFIXES 19
+#define RULE_77_MIN_EXTRA 1
+#define RULE_77_HEAD_MODE HEAD_ANY
+#define RULE_77_HEAD_CLASS NULL
+#define RULE_77_LAZY 1
+#define RULE_77_CLASS WC_CATCH_ALL
 
 typedef struct {
     const char *const *stem_ends;
@@ -2697,90 +2598,174 @@ typedef struct {
     int head_mode;    /* HEAD_ANY / HEAD_ALL / HEAD_SOME, see below */
     const char *head_class; /* class the head is checked against */
     int lazy;         /* 1 = non-greedy `.+?` catch-all rule */
+    int word_class;   /* WC_* */
 } StemRule;
 
 static const StemRule rules[N_RULES] = {
-    { rule_0_stem_ends, RULE_0_N_STEM_ENDS, rule_0_suffixes, RULE_0_N_SUFFIXES, RULE_0_MIN_EXTRA, RULE_0_HEAD_MODE, RULE_0_HEAD_CLASS, RULE_0_LAZY },
-    { rule_1_stem_ends, RULE_1_N_STEM_ENDS, rule_1_suffixes, RULE_1_N_SUFFIXES, RULE_1_MIN_EXTRA, RULE_1_HEAD_MODE, RULE_1_HEAD_CLASS, RULE_1_LAZY },
-    { rule_2_stem_ends, RULE_2_N_STEM_ENDS, rule_2_suffixes, RULE_2_N_SUFFIXES, RULE_2_MIN_EXTRA, RULE_2_HEAD_MODE, RULE_2_HEAD_CLASS, RULE_2_LAZY },
-    { rule_3_stem_ends, RULE_3_N_STEM_ENDS, rule_3_suffixes, RULE_3_N_SUFFIXES, RULE_3_MIN_EXTRA, RULE_3_HEAD_MODE, RULE_3_HEAD_CLASS, RULE_3_LAZY },
-    { rule_4_stem_ends, RULE_4_N_STEM_ENDS, rule_4_suffixes, RULE_4_N_SUFFIXES, RULE_4_MIN_EXTRA, RULE_4_HEAD_MODE, RULE_4_HEAD_CLASS, RULE_4_LAZY },
-    { rule_5_stem_ends, RULE_5_N_STEM_ENDS, rule_5_suffixes, RULE_5_N_SUFFIXES, RULE_5_MIN_EXTRA, RULE_5_HEAD_MODE, RULE_5_HEAD_CLASS, RULE_5_LAZY },
-    { rule_6_stem_ends, RULE_6_N_STEM_ENDS, rule_6_suffixes, RULE_6_N_SUFFIXES, RULE_6_MIN_EXTRA, RULE_6_HEAD_MODE, RULE_6_HEAD_CLASS, RULE_6_LAZY },
-    { rule_7_stem_ends, RULE_7_N_STEM_ENDS, rule_7_suffixes, RULE_7_N_SUFFIXES, RULE_7_MIN_EXTRA, RULE_7_HEAD_MODE, RULE_7_HEAD_CLASS, RULE_7_LAZY },
-    { rule_8_stem_ends, RULE_8_N_STEM_ENDS, rule_8_suffixes, RULE_8_N_SUFFIXES, RULE_8_MIN_EXTRA, RULE_8_HEAD_MODE, RULE_8_HEAD_CLASS, RULE_8_LAZY },
-    { rule_9_stem_ends, RULE_9_N_STEM_ENDS, rule_9_suffixes, RULE_9_N_SUFFIXES, RULE_9_MIN_EXTRA, RULE_9_HEAD_MODE, RULE_9_HEAD_CLASS, RULE_9_LAZY },
-    { rule_10_stem_ends, RULE_10_N_STEM_ENDS, rule_10_suffixes, RULE_10_N_SUFFIXES, RULE_10_MIN_EXTRA, RULE_10_HEAD_MODE, RULE_10_HEAD_CLASS, RULE_10_LAZY },
-    { rule_11_stem_ends, RULE_11_N_STEM_ENDS, rule_11_suffixes, RULE_11_N_SUFFIXES, RULE_11_MIN_EXTRA, RULE_11_HEAD_MODE, RULE_11_HEAD_CLASS, RULE_11_LAZY },
-    { rule_12_stem_ends, RULE_12_N_STEM_ENDS, rule_12_suffixes, RULE_12_N_SUFFIXES, RULE_12_MIN_EXTRA, RULE_12_HEAD_MODE, RULE_12_HEAD_CLASS, RULE_12_LAZY },
-    { rule_13_stem_ends, RULE_13_N_STEM_ENDS, rule_13_suffixes, RULE_13_N_SUFFIXES, RULE_13_MIN_EXTRA, RULE_13_HEAD_MODE, RULE_13_HEAD_CLASS, RULE_13_LAZY },
-    { rule_14_stem_ends, RULE_14_N_STEM_ENDS, rule_14_suffixes, RULE_14_N_SUFFIXES, RULE_14_MIN_EXTRA, RULE_14_HEAD_MODE, RULE_14_HEAD_CLASS, RULE_14_LAZY },
-    { rule_15_stem_ends, RULE_15_N_STEM_ENDS, rule_15_suffixes, RULE_15_N_SUFFIXES, RULE_15_MIN_EXTRA, RULE_15_HEAD_MODE, RULE_15_HEAD_CLASS, RULE_15_LAZY },
-    { rule_16_stem_ends, RULE_16_N_STEM_ENDS, rule_16_suffixes, RULE_16_N_SUFFIXES, RULE_16_MIN_EXTRA, RULE_16_HEAD_MODE, RULE_16_HEAD_CLASS, RULE_16_LAZY },
-    { rule_17_stem_ends, RULE_17_N_STEM_ENDS, rule_17_suffixes, RULE_17_N_SUFFIXES, RULE_17_MIN_EXTRA, RULE_17_HEAD_MODE, RULE_17_HEAD_CLASS, RULE_17_LAZY },
-    { rule_18_stem_ends, RULE_18_N_STEM_ENDS, rule_18_suffixes, RULE_18_N_SUFFIXES, RULE_18_MIN_EXTRA, RULE_18_HEAD_MODE, RULE_18_HEAD_CLASS, RULE_18_LAZY },
-    { rule_19_stem_ends, RULE_19_N_STEM_ENDS, rule_19_suffixes, RULE_19_N_SUFFIXES, RULE_19_MIN_EXTRA, RULE_19_HEAD_MODE, RULE_19_HEAD_CLASS, RULE_19_LAZY },
-    { rule_20_stem_ends, RULE_20_N_STEM_ENDS, rule_20_suffixes, RULE_20_N_SUFFIXES, RULE_20_MIN_EXTRA, RULE_20_HEAD_MODE, RULE_20_HEAD_CLASS, RULE_20_LAZY },
-    { rule_21_stem_ends, RULE_21_N_STEM_ENDS, rule_21_suffixes, RULE_21_N_SUFFIXES, RULE_21_MIN_EXTRA, RULE_21_HEAD_MODE, RULE_21_HEAD_CLASS, RULE_21_LAZY },
-    { rule_22_stem_ends, RULE_22_N_STEM_ENDS, rule_22_suffixes, RULE_22_N_SUFFIXES, RULE_22_MIN_EXTRA, RULE_22_HEAD_MODE, RULE_22_HEAD_CLASS, RULE_22_LAZY },
-    { rule_23_stem_ends, RULE_23_N_STEM_ENDS, rule_23_suffixes, RULE_23_N_SUFFIXES, RULE_23_MIN_EXTRA, RULE_23_HEAD_MODE, RULE_23_HEAD_CLASS, RULE_23_LAZY },
-    { rule_24_stem_ends, RULE_24_N_STEM_ENDS, rule_24_suffixes, RULE_24_N_SUFFIXES, RULE_24_MIN_EXTRA, RULE_24_HEAD_MODE, RULE_24_HEAD_CLASS, RULE_24_LAZY },
-    { rule_25_stem_ends, RULE_25_N_STEM_ENDS, rule_25_suffixes, RULE_25_N_SUFFIXES, RULE_25_MIN_EXTRA, RULE_25_HEAD_MODE, RULE_25_HEAD_CLASS, RULE_25_LAZY },
-    { rule_26_stem_ends, RULE_26_N_STEM_ENDS, rule_26_suffixes, RULE_26_N_SUFFIXES, RULE_26_MIN_EXTRA, RULE_26_HEAD_MODE, RULE_26_HEAD_CLASS, RULE_26_LAZY },
-    { rule_27_stem_ends, RULE_27_N_STEM_ENDS, rule_27_suffixes, RULE_27_N_SUFFIXES, RULE_27_MIN_EXTRA, RULE_27_HEAD_MODE, RULE_27_HEAD_CLASS, RULE_27_LAZY },
-    { rule_28_stem_ends, RULE_28_N_STEM_ENDS, rule_28_suffixes, RULE_28_N_SUFFIXES, RULE_28_MIN_EXTRA, RULE_28_HEAD_MODE, RULE_28_HEAD_CLASS, RULE_28_LAZY },
-    { rule_29_stem_ends, RULE_29_N_STEM_ENDS, rule_29_suffixes, RULE_29_N_SUFFIXES, RULE_29_MIN_EXTRA, RULE_29_HEAD_MODE, RULE_29_HEAD_CLASS, RULE_29_LAZY },
-    { rule_30_stem_ends, RULE_30_N_STEM_ENDS, rule_30_suffixes, RULE_30_N_SUFFIXES, RULE_30_MIN_EXTRA, RULE_30_HEAD_MODE, RULE_30_HEAD_CLASS, RULE_30_LAZY },
-    { rule_31_stem_ends, RULE_31_N_STEM_ENDS, rule_31_suffixes, RULE_31_N_SUFFIXES, RULE_31_MIN_EXTRA, RULE_31_HEAD_MODE, RULE_31_HEAD_CLASS, RULE_31_LAZY },
-    { rule_32_stem_ends, RULE_32_N_STEM_ENDS, rule_32_suffixes, RULE_32_N_SUFFIXES, RULE_32_MIN_EXTRA, RULE_32_HEAD_MODE, RULE_32_HEAD_CLASS, RULE_32_LAZY },
-    { rule_33_stem_ends, RULE_33_N_STEM_ENDS, rule_33_suffixes, RULE_33_N_SUFFIXES, RULE_33_MIN_EXTRA, RULE_33_HEAD_MODE, RULE_33_HEAD_CLASS, RULE_33_LAZY },
-    { rule_34_stem_ends, RULE_34_N_STEM_ENDS, rule_34_suffixes, RULE_34_N_SUFFIXES, RULE_34_MIN_EXTRA, RULE_34_HEAD_MODE, RULE_34_HEAD_CLASS, RULE_34_LAZY },
-    { rule_35_stem_ends, RULE_35_N_STEM_ENDS, rule_35_suffixes, RULE_35_N_SUFFIXES, RULE_35_MIN_EXTRA, RULE_35_HEAD_MODE, RULE_35_HEAD_CLASS, RULE_35_LAZY },
-    { rule_36_stem_ends, RULE_36_N_STEM_ENDS, rule_36_suffixes, RULE_36_N_SUFFIXES, RULE_36_MIN_EXTRA, RULE_36_HEAD_MODE, RULE_36_HEAD_CLASS, RULE_36_LAZY },
-    { rule_37_stem_ends, RULE_37_N_STEM_ENDS, rule_37_suffixes, RULE_37_N_SUFFIXES, RULE_37_MIN_EXTRA, RULE_37_HEAD_MODE, RULE_37_HEAD_CLASS, RULE_37_LAZY },
-    { rule_38_stem_ends, RULE_38_N_STEM_ENDS, rule_38_suffixes, RULE_38_N_SUFFIXES, RULE_38_MIN_EXTRA, RULE_38_HEAD_MODE, RULE_38_HEAD_CLASS, RULE_38_LAZY },
-    { rule_39_stem_ends, RULE_39_N_STEM_ENDS, rule_39_suffixes, RULE_39_N_SUFFIXES, RULE_39_MIN_EXTRA, RULE_39_HEAD_MODE, RULE_39_HEAD_CLASS, RULE_39_LAZY },
-    { rule_40_stem_ends, RULE_40_N_STEM_ENDS, rule_40_suffixes, RULE_40_N_SUFFIXES, RULE_40_MIN_EXTRA, RULE_40_HEAD_MODE, RULE_40_HEAD_CLASS, RULE_40_LAZY },
-    { rule_41_stem_ends, RULE_41_N_STEM_ENDS, rule_41_suffixes, RULE_41_N_SUFFIXES, RULE_41_MIN_EXTRA, RULE_41_HEAD_MODE, RULE_41_HEAD_CLASS, RULE_41_LAZY },
-    { rule_42_stem_ends, RULE_42_N_STEM_ENDS, rule_42_suffixes, RULE_42_N_SUFFIXES, RULE_42_MIN_EXTRA, RULE_42_HEAD_MODE, RULE_42_HEAD_CLASS, RULE_42_LAZY },
-    { rule_43_stem_ends, RULE_43_N_STEM_ENDS, rule_43_suffixes, RULE_43_N_SUFFIXES, RULE_43_MIN_EXTRA, RULE_43_HEAD_MODE, RULE_43_HEAD_CLASS, RULE_43_LAZY },
-    { rule_44_stem_ends, RULE_44_N_STEM_ENDS, rule_44_suffixes, RULE_44_N_SUFFIXES, RULE_44_MIN_EXTRA, RULE_44_HEAD_MODE, RULE_44_HEAD_CLASS, RULE_44_LAZY },
-    { rule_45_stem_ends, RULE_45_N_STEM_ENDS, rule_45_suffixes, RULE_45_N_SUFFIXES, RULE_45_MIN_EXTRA, RULE_45_HEAD_MODE, RULE_45_HEAD_CLASS, RULE_45_LAZY },
-    { rule_46_stem_ends, RULE_46_N_STEM_ENDS, rule_46_suffixes, RULE_46_N_SUFFIXES, RULE_46_MIN_EXTRA, RULE_46_HEAD_MODE, RULE_46_HEAD_CLASS, RULE_46_LAZY },
-    { rule_47_stem_ends, RULE_47_N_STEM_ENDS, rule_47_suffixes, RULE_47_N_SUFFIXES, RULE_47_MIN_EXTRA, RULE_47_HEAD_MODE, RULE_47_HEAD_CLASS, RULE_47_LAZY },
-    { rule_48_stem_ends, RULE_48_N_STEM_ENDS, rule_48_suffixes, RULE_48_N_SUFFIXES, RULE_48_MIN_EXTRA, RULE_48_HEAD_MODE, RULE_48_HEAD_CLASS, RULE_48_LAZY },
-    { rule_49_stem_ends, RULE_49_N_STEM_ENDS, rule_49_suffixes, RULE_49_N_SUFFIXES, RULE_49_MIN_EXTRA, RULE_49_HEAD_MODE, RULE_49_HEAD_CLASS, RULE_49_LAZY },
-    { rule_50_stem_ends, RULE_50_N_STEM_ENDS, rule_50_suffixes, RULE_50_N_SUFFIXES, RULE_50_MIN_EXTRA, RULE_50_HEAD_MODE, RULE_50_HEAD_CLASS, RULE_50_LAZY },
-    { rule_51_stem_ends, RULE_51_N_STEM_ENDS, rule_51_suffixes, RULE_51_N_SUFFIXES, RULE_51_MIN_EXTRA, RULE_51_HEAD_MODE, RULE_51_HEAD_CLASS, RULE_51_LAZY },
-    { rule_52_stem_ends, RULE_52_N_STEM_ENDS, rule_52_suffixes, RULE_52_N_SUFFIXES, RULE_52_MIN_EXTRA, RULE_52_HEAD_MODE, RULE_52_HEAD_CLASS, RULE_52_LAZY },
-    { rule_53_stem_ends, RULE_53_N_STEM_ENDS, rule_53_suffixes, RULE_53_N_SUFFIXES, RULE_53_MIN_EXTRA, RULE_53_HEAD_MODE, RULE_53_HEAD_CLASS, RULE_53_LAZY },
-    { rule_54_stem_ends, RULE_54_N_STEM_ENDS, rule_54_suffixes, RULE_54_N_SUFFIXES, RULE_54_MIN_EXTRA, RULE_54_HEAD_MODE, RULE_54_HEAD_CLASS, RULE_54_LAZY },
-    { rule_55_stem_ends, RULE_55_N_STEM_ENDS, rule_55_suffixes, RULE_55_N_SUFFIXES, RULE_55_MIN_EXTRA, RULE_55_HEAD_MODE, RULE_55_HEAD_CLASS, RULE_55_LAZY },
-    { rule_56_stem_ends, RULE_56_N_STEM_ENDS, rule_56_suffixes, RULE_56_N_SUFFIXES, RULE_56_MIN_EXTRA, RULE_56_HEAD_MODE, RULE_56_HEAD_CLASS, RULE_56_LAZY },
-    { rule_57_stem_ends, RULE_57_N_STEM_ENDS, rule_57_suffixes, RULE_57_N_SUFFIXES, RULE_57_MIN_EXTRA, RULE_57_HEAD_MODE, RULE_57_HEAD_CLASS, RULE_57_LAZY },
-    { rule_58_stem_ends, RULE_58_N_STEM_ENDS, rule_58_suffixes, RULE_58_N_SUFFIXES, RULE_58_MIN_EXTRA, RULE_58_HEAD_MODE, RULE_58_HEAD_CLASS, RULE_58_LAZY },
-    { rule_59_stem_ends, RULE_59_N_STEM_ENDS, rule_59_suffixes, RULE_59_N_SUFFIXES, RULE_59_MIN_EXTRA, RULE_59_HEAD_MODE, RULE_59_HEAD_CLASS, RULE_59_LAZY },
-    { rule_60_stem_ends, RULE_60_N_STEM_ENDS, rule_60_suffixes, RULE_60_N_SUFFIXES, RULE_60_MIN_EXTRA, RULE_60_HEAD_MODE, RULE_60_HEAD_CLASS, RULE_60_LAZY },
-    { rule_61_stem_ends, RULE_61_N_STEM_ENDS, rule_61_suffixes, RULE_61_N_SUFFIXES, RULE_61_MIN_EXTRA, RULE_61_HEAD_MODE, RULE_61_HEAD_CLASS, RULE_61_LAZY },
-    { rule_62_stem_ends, RULE_62_N_STEM_ENDS, rule_62_suffixes, RULE_62_N_SUFFIXES, RULE_62_MIN_EXTRA, RULE_62_HEAD_MODE, RULE_62_HEAD_CLASS, RULE_62_LAZY },
-    { rule_63_stem_ends, RULE_63_N_STEM_ENDS, rule_63_suffixes, RULE_63_N_SUFFIXES, RULE_63_MIN_EXTRA, RULE_63_HEAD_MODE, RULE_63_HEAD_CLASS, RULE_63_LAZY },
-    { rule_64_stem_ends, RULE_64_N_STEM_ENDS, rule_64_suffixes, RULE_64_N_SUFFIXES, RULE_64_MIN_EXTRA, RULE_64_HEAD_MODE, RULE_64_HEAD_CLASS, RULE_64_LAZY },
-    { rule_65_stem_ends, RULE_65_N_STEM_ENDS, rule_65_suffixes, RULE_65_N_SUFFIXES, RULE_65_MIN_EXTRA, RULE_65_HEAD_MODE, RULE_65_HEAD_CLASS, RULE_65_LAZY },
-    { rule_66_stem_ends, RULE_66_N_STEM_ENDS, rule_66_suffixes, RULE_66_N_SUFFIXES, RULE_66_MIN_EXTRA, RULE_66_HEAD_MODE, RULE_66_HEAD_CLASS, RULE_66_LAZY },
-    { rule_67_stem_ends, RULE_67_N_STEM_ENDS, rule_67_suffixes, RULE_67_N_SUFFIXES, RULE_67_MIN_EXTRA, RULE_67_HEAD_MODE, RULE_67_HEAD_CLASS, RULE_67_LAZY },
-    { rule_68_stem_ends, RULE_68_N_STEM_ENDS, rule_68_suffixes, RULE_68_N_SUFFIXES, RULE_68_MIN_EXTRA, RULE_68_HEAD_MODE, RULE_68_HEAD_CLASS, RULE_68_LAZY },
-    { rule_69_stem_ends, RULE_69_N_STEM_ENDS, rule_69_suffixes, RULE_69_N_SUFFIXES, RULE_69_MIN_EXTRA, RULE_69_HEAD_MODE, RULE_69_HEAD_CLASS, RULE_69_LAZY },
-    { rule_70_stem_ends, RULE_70_N_STEM_ENDS, rule_70_suffixes, RULE_70_N_SUFFIXES, RULE_70_MIN_EXTRA, RULE_70_HEAD_MODE, RULE_70_HEAD_CLASS, RULE_70_LAZY },
-    { rule_71_stem_ends, RULE_71_N_STEM_ENDS, rule_71_suffixes, RULE_71_N_SUFFIXES, RULE_71_MIN_EXTRA, RULE_71_HEAD_MODE, RULE_71_HEAD_CLASS, RULE_71_LAZY },
-    { rule_72_stem_ends, RULE_72_N_STEM_ENDS, rule_72_suffixes, RULE_72_N_SUFFIXES, RULE_72_MIN_EXTRA, RULE_72_HEAD_MODE, RULE_72_HEAD_CLASS, RULE_72_LAZY },
-    { rule_73_stem_ends, RULE_73_N_STEM_ENDS, rule_73_suffixes, RULE_73_N_SUFFIXES, RULE_73_MIN_EXTRA, RULE_73_HEAD_MODE, RULE_73_HEAD_CLASS, RULE_73_LAZY },
-    { rule_74_stem_ends, RULE_74_N_STEM_ENDS, rule_74_suffixes, RULE_74_N_SUFFIXES, RULE_74_MIN_EXTRA, RULE_74_HEAD_MODE, RULE_74_HEAD_CLASS, RULE_74_LAZY },
-    { rule_75_stem_ends, RULE_75_N_STEM_ENDS, rule_75_suffixes, RULE_75_N_SUFFIXES, RULE_75_MIN_EXTRA, RULE_75_HEAD_MODE, RULE_75_HEAD_CLASS, RULE_75_LAZY },
-    { rule_76_stem_ends, RULE_76_N_STEM_ENDS, rule_76_suffixes, RULE_76_N_SUFFIXES, RULE_76_MIN_EXTRA, RULE_76_HEAD_MODE, RULE_76_HEAD_CLASS, RULE_76_LAZY },
-    { rule_77_stem_ends, RULE_77_N_STEM_ENDS, rule_77_suffixes, RULE_77_N_SUFFIXES, RULE_77_MIN_EXTRA, RULE_77_HEAD_MODE, RULE_77_HEAD_CLASS, RULE_77_LAZY },
-    { rule_78_stem_ends, RULE_78_N_STEM_ENDS, rule_78_suffixes, RULE_78_N_SUFFIXES, RULE_78_MIN_EXTRA, RULE_78_HEAD_MODE, RULE_78_HEAD_CLASS, RULE_78_LAZY },
-    { rule_79_stem_ends, RULE_79_N_STEM_ENDS, rule_79_suffixes, RULE_79_N_SUFFIXES, RULE_79_MIN_EXTRA, RULE_79_HEAD_MODE, RULE_79_HEAD_CLASS, RULE_79_LAZY },
-    { rule_80_stem_ends, RULE_80_N_STEM_ENDS, rule_80_suffixes, RULE_80_N_SUFFIXES, RULE_80_MIN_EXTRA, RULE_80_HEAD_MODE, RULE_80_HEAD_CLASS, RULE_80_LAZY },
+    { rule_0_stem_ends, RULE_0_N_STEM_ENDS, rule_0_suffixes, RULE_0_N_SUFFIXES, RULE_0_MIN_EXTRA, RULE_0_HEAD_MODE, RULE_0_HEAD_CLASS, RULE_0_LAZY, RULE_0_CLASS },
+    { rule_1_stem_ends, RULE_1_N_STEM_ENDS, rule_1_suffixes, RULE_1_N_SUFFIXES, RULE_1_MIN_EXTRA, RULE_1_HEAD_MODE, RULE_1_HEAD_CLASS, RULE_1_LAZY, RULE_1_CLASS },
+    { rule_2_stem_ends, RULE_2_N_STEM_ENDS, rule_2_suffixes, RULE_2_N_SUFFIXES, RULE_2_MIN_EXTRA, RULE_2_HEAD_MODE, RULE_2_HEAD_CLASS, RULE_2_LAZY, RULE_2_CLASS },
+    { rule_3_stem_ends, RULE_3_N_STEM_ENDS, rule_3_suffixes, RULE_3_N_SUFFIXES, RULE_3_MIN_EXTRA, RULE_3_HEAD_MODE, RULE_3_HEAD_CLASS, RULE_3_LAZY, RULE_3_CLASS },
+    { rule_4_stem_ends, RULE_4_N_STEM_ENDS, rule_4_suffixes, RULE_4_N_SUFFIXES, RULE_4_MIN_EXTRA, RULE_4_HEAD_MODE, RULE_4_HEAD_CLASS, RULE_4_LAZY, RULE_4_CLASS },
+    { rule_5_stem_ends, RULE_5_N_STEM_ENDS, rule_5_suffixes, RULE_5_N_SUFFIXES, RULE_5_MIN_EXTRA, RULE_5_HEAD_MODE, RULE_5_HEAD_CLASS, RULE_5_LAZY, RULE_5_CLASS },
+    { rule_6_stem_ends, RULE_6_N_STEM_ENDS, rule_6_suffixes, RULE_6_N_SUFFIXES, RULE_6_MIN_EXTRA, RULE_6_HEAD_MODE, RULE_6_HEAD_CLASS, RULE_6_LAZY, RULE_6_CLASS },
+    { rule_7_stem_ends, RULE_7_N_STEM_ENDS, rule_7_suffixes, RULE_7_N_SUFFIXES, RULE_7_MIN_EXTRA, RULE_7_HEAD_MODE, RULE_7_HEAD_CLASS, RULE_7_LAZY, RULE_7_CLASS },
+    { rule_8_stem_ends, RULE_8_N_STEM_ENDS, rule_8_suffixes, RULE_8_N_SUFFIXES, RULE_8_MIN_EXTRA, RULE_8_HEAD_MODE, RULE_8_HEAD_CLASS, RULE_8_LAZY, RULE_8_CLASS },
+    { rule_9_stem_ends, RULE_9_N_STEM_ENDS, rule_9_suffixes, RULE_9_N_SUFFIXES, RULE_9_MIN_EXTRA, RULE_9_HEAD_MODE, RULE_9_HEAD_CLASS, RULE_9_LAZY, RULE_9_CLASS },
+    { rule_10_stem_ends, RULE_10_N_STEM_ENDS, rule_10_suffixes, RULE_10_N_SUFFIXES, RULE_10_MIN_EXTRA, RULE_10_HEAD_MODE, RULE_10_HEAD_CLASS, RULE_10_LAZY, RULE_10_CLASS },
+    { rule_11_stem_ends, RULE_11_N_STEM_ENDS, rule_11_suffixes, RULE_11_N_SUFFIXES, RULE_11_MIN_EXTRA, RULE_11_HEAD_MODE, RULE_11_HEAD_CLASS, RULE_11_LAZY, RULE_11_CLASS },
+    { rule_12_stem_ends, RULE_12_N_STEM_ENDS, rule_12_suffixes, RULE_12_N_SUFFIXES, RULE_12_MIN_EXTRA, RULE_12_HEAD_MODE, RULE_12_HEAD_CLASS, RULE_12_LAZY, RULE_12_CLASS },
+    { rule_13_stem_ends, RULE_13_N_STEM_ENDS, rule_13_suffixes, RULE_13_N_SUFFIXES, RULE_13_MIN_EXTRA, RULE_13_HEAD_MODE, RULE_13_HEAD_CLASS, RULE_13_LAZY, RULE_13_CLASS },
+    { rule_14_stem_ends, RULE_14_N_STEM_ENDS, rule_14_suffixes, RULE_14_N_SUFFIXES, RULE_14_MIN_EXTRA, RULE_14_HEAD_MODE, RULE_14_HEAD_CLASS, RULE_14_LAZY, RULE_14_CLASS },
+    { rule_15_stem_ends, RULE_15_N_STEM_ENDS, rule_15_suffixes, RULE_15_N_SUFFIXES, RULE_15_MIN_EXTRA, RULE_15_HEAD_MODE, RULE_15_HEAD_CLASS, RULE_15_LAZY, RULE_15_CLASS },
+    { rule_16_stem_ends, RULE_16_N_STEM_ENDS, rule_16_suffixes, RULE_16_N_SUFFIXES, RULE_16_MIN_EXTRA, RULE_16_HEAD_MODE, RULE_16_HEAD_CLASS, RULE_16_LAZY, RULE_16_CLASS },
+    { rule_17_stem_ends, RULE_17_N_STEM_ENDS, rule_17_suffixes, RULE_17_N_SUFFIXES, RULE_17_MIN_EXTRA, RULE_17_HEAD_MODE, RULE_17_HEAD_CLASS, RULE_17_LAZY, RULE_17_CLASS },
+    { rule_18_stem_ends, RULE_18_N_STEM_ENDS, rule_18_suffixes, RULE_18_N_SUFFIXES, RULE_18_MIN_EXTRA, RULE_18_HEAD_MODE, RULE_18_HEAD_CLASS, RULE_18_LAZY, RULE_18_CLASS },
+    { rule_19_stem_ends, RULE_19_N_STEM_ENDS, rule_19_suffixes, RULE_19_N_SUFFIXES, RULE_19_MIN_EXTRA, RULE_19_HEAD_MODE, RULE_19_HEAD_CLASS, RULE_19_LAZY, RULE_19_CLASS },
+    { rule_20_stem_ends, RULE_20_N_STEM_ENDS, rule_20_suffixes, RULE_20_N_SUFFIXES, RULE_20_MIN_EXTRA, RULE_20_HEAD_MODE, RULE_20_HEAD_CLASS, RULE_20_LAZY, RULE_20_CLASS },
+    { rule_21_stem_ends, RULE_21_N_STEM_ENDS, rule_21_suffixes, RULE_21_N_SUFFIXES, RULE_21_MIN_EXTRA, RULE_21_HEAD_MODE, RULE_21_HEAD_CLASS, RULE_21_LAZY, RULE_21_CLASS },
+    { rule_22_stem_ends, RULE_22_N_STEM_ENDS, rule_22_suffixes, RULE_22_N_SUFFIXES, RULE_22_MIN_EXTRA, RULE_22_HEAD_MODE, RULE_22_HEAD_CLASS, RULE_22_LAZY, RULE_22_CLASS },
+    { rule_23_stem_ends, RULE_23_N_STEM_ENDS, rule_23_suffixes, RULE_23_N_SUFFIXES, RULE_23_MIN_EXTRA, RULE_23_HEAD_MODE, RULE_23_HEAD_CLASS, RULE_23_LAZY, RULE_23_CLASS },
+    { rule_24_stem_ends, RULE_24_N_STEM_ENDS, rule_24_suffixes, RULE_24_N_SUFFIXES, RULE_24_MIN_EXTRA, RULE_24_HEAD_MODE, RULE_24_HEAD_CLASS, RULE_24_LAZY, RULE_24_CLASS },
+    { rule_25_stem_ends, RULE_25_N_STEM_ENDS, rule_25_suffixes, RULE_25_N_SUFFIXES, RULE_25_MIN_EXTRA, RULE_25_HEAD_MODE, RULE_25_HEAD_CLASS, RULE_25_LAZY, RULE_25_CLASS },
+    { rule_26_stem_ends, RULE_26_N_STEM_ENDS, rule_26_suffixes, RULE_26_N_SUFFIXES, RULE_26_MIN_EXTRA, RULE_26_HEAD_MODE, RULE_26_HEAD_CLASS, RULE_26_LAZY, RULE_26_CLASS },
+    { rule_27_stem_ends, RULE_27_N_STEM_ENDS, rule_27_suffixes, RULE_27_N_SUFFIXES, RULE_27_MIN_EXTRA, RULE_27_HEAD_MODE, RULE_27_HEAD_CLASS, RULE_27_LAZY, RULE_27_CLASS },
+    { rule_28_stem_ends, RULE_28_N_STEM_ENDS, rule_28_suffixes, RULE_28_N_SUFFIXES, RULE_28_MIN_EXTRA, RULE_28_HEAD_MODE, RULE_28_HEAD_CLASS, RULE_28_LAZY, RULE_28_CLASS },
+    { rule_29_stem_ends, RULE_29_N_STEM_ENDS, rule_29_suffixes, RULE_29_N_SUFFIXES, RULE_29_MIN_EXTRA, RULE_29_HEAD_MODE, RULE_29_HEAD_CLASS, RULE_29_LAZY, RULE_29_CLASS },
+    { rule_30_stem_ends, RULE_30_N_STEM_ENDS, rule_30_suffixes, RULE_30_N_SUFFIXES, RULE_30_MIN_EXTRA, RULE_30_HEAD_MODE, RULE_30_HEAD_CLASS, RULE_30_LAZY, RULE_30_CLASS },
+    { rule_31_stem_ends, RULE_31_N_STEM_ENDS, rule_31_suffixes, RULE_31_N_SUFFIXES, RULE_31_MIN_EXTRA, RULE_31_HEAD_MODE, RULE_31_HEAD_CLASS, RULE_31_LAZY, RULE_31_CLASS },
+    { rule_32_stem_ends, RULE_32_N_STEM_ENDS, rule_32_suffixes, RULE_32_N_SUFFIXES, RULE_32_MIN_EXTRA, RULE_32_HEAD_MODE, RULE_32_HEAD_CLASS, RULE_32_LAZY, RULE_32_CLASS },
+    { rule_33_stem_ends, RULE_33_N_STEM_ENDS, rule_33_suffixes, RULE_33_N_SUFFIXES, RULE_33_MIN_EXTRA, RULE_33_HEAD_MODE, RULE_33_HEAD_CLASS, RULE_33_LAZY, RULE_33_CLASS },
+    { rule_34_stem_ends, RULE_34_N_STEM_ENDS, rule_34_suffixes, RULE_34_N_SUFFIXES, RULE_34_MIN_EXTRA, RULE_34_HEAD_MODE, RULE_34_HEAD_CLASS, RULE_34_LAZY, RULE_34_CLASS },
+    { rule_35_stem_ends, RULE_35_N_STEM_ENDS, rule_35_suffixes, RULE_35_N_SUFFIXES, RULE_35_MIN_EXTRA, RULE_35_HEAD_MODE, RULE_35_HEAD_CLASS, RULE_35_LAZY, RULE_35_CLASS },
+    { rule_36_stem_ends, RULE_36_N_STEM_ENDS, rule_36_suffixes, RULE_36_N_SUFFIXES, RULE_36_MIN_EXTRA, RULE_36_HEAD_MODE, RULE_36_HEAD_CLASS, RULE_36_LAZY, RULE_36_CLASS },
+    { rule_37_stem_ends, RULE_37_N_STEM_ENDS, rule_37_suffixes, RULE_37_N_SUFFIXES, RULE_37_MIN_EXTRA, RULE_37_HEAD_MODE, RULE_37_HEAD_CLASS, RULE_37_LAZY, RULE_37_CLASS },
+    { rule_38_stem_ends, RULE_38_N_STEM_ENDS, rule_38_suffixes, RULE_38_N_SUFFIXES, RULE_38_MIN_EXTRA, RULE_38_HEAD_MODE, RULE_38_HEAD_CLASS, RULE_38_LAZY, RULE_38_CLASS },
+    { rule_39_stem_ends, RULE_39_N_STEM_ENDS, rule_39_suffixes, RULE_39_N_SUFFIXES, RULE_39_MIN_EXTRA, RULE_39_HEAD_MODE, RULE_39_HEAD_CLASS, RULE_39_LAZY, RULE_39_CLASS },
+    { rule_40_stem_ends, RULE_40_N_STEM_ENDS, rule_40_suffixes, RULE_40_N_SUFFIXES, RULE_40_MIN_EXTRA, RULE_40_HEAD_MODE, RULE_40_HEAD_CLASS, RULE_40_LAZY, RULE_40_CLASS },
+    { rule_41_stem_ends, RULE_41_N_STEM_ENDS, rule_41_suffixes, RULE_41_N_SUFFIXES, RULE_41_MIN_EXTRA, RULE_41_HEAD_MODE, RULE_41_HEAD_CLASS, RULE_41_LAZY, RULE_41_CLASS },
+    { rule_42_stem_ends, RULE_42_N_STEM_ENDS, rule_42_suffixes, RULE_42_N_SUFFIXES, RULE_42_MIN_EXTRA, RULE_42_HEAD_MODE, RULE_42_HEAD_CLASS, RULE_42_LAZY, RULE_42_CLASS },
+    { rule_43_stem_ends, RULE_43_N_STEM_ENDS, rule_43_suffixes, RULE_43_N_SUFFIXES, RULE_43_MIN_EXTRA, RULE_43_HEAD_MODE, RULE_43_HEAD_CLASS, RULE_43_LAZY, RULE_43_CLASS },
+    { rule_44_stem_ends, RULE_44_N_STEM_ENDS, rule_44_suffixes, RULE_44_N_SUFFIXES, RULE_44_MIN_EXTRA, RULE_44_HEAD_MODE, RULE_44_HEAD_CLASS, RULE_44_LAZY, RULE_44_CLASS },
+    { rule_45_stem_ends, RULE_45_N_STEM_ENDS, rule_45_suffixes, RULE_45_N_SUFFIXES, RULE_45_MIN_EXTRA, RULE_45_HEAD_MODE, RULE_45_HEAD_CLASS, RULE_45_LAZY, RULE_45_CLASS },
+    { rule_46_stem_ends, RULE_46_N_STEM_ENDS, rule_46_suffixes, RULE_46_N_SUFFIXES, RULE_46_MIN_EXTRA, RULE_46_HEAD_MODE, RULE_46_HEAD_CLASS, RULE_46_LAZY, RULE_46_CLASS },
+    { rule_47_stem_ends, RULE_47_N_STEM_ENDS, rule_47_suffixes, RULE_47_N_SUFFIXES, RULE_47_MIN_EXTRA, RULE_47_HEAD_MODE, RULE_47_HEAD_CLASS, RULE_47_LAZY, RULE_47_CLASS },
+    { rule_48_stem_ends, RULE_48_N_STEM_ENDS, rule_48_suffixes, RULE_48_N_SUFFIXES, RULE_48_MIN_EXTRA, RULE_48_HEAD_MODE, RULE_48_HEAD_CLASS, RULE_48_LAZY, RULE_48_CLASS },
+    { rule_49_stem_ends, RULE_49_N_STEM_ENDS, rule_49_suffixes, RULE_49_N_SUFFIXES, RULE_49_MIN_EXTRA, RULE_49_HEAD_MODE, RULE_49_HEAD_CLASS, RULE_49_LAZY, RULE_49_CLASS },
+    { rule_50_stem_ends, RULE_50_N_STEM_ENDS, rule_50_suffixes, RULE_50_N_SUFFIXES, RULE_50_MIN_EXTRA, RULE_50_HEAD_MODE, RULE_50_HEAD_CLASS, RULE_50_LAZY, RULE_50_CLASS },
+    { rule_51_stem_ends, RULE_51_N_STEM_ENDS, rule_51_suffixes, RULE_51_N_SUFFIXES, RULE_51_MIN_EXTRA, RULE_51_HEAD_MODE, RULE_51_HEAD_CLASS, RULE_51_LAZY, RULE_51_CLASS },
+    { rule_52_stem_ends, RULE_52_N_STEM_ENDS, rule_52_suffixes, RULE_52_N_SUFFIXES, RULE_52_MIN_EXTRA, RULE_52_HEAD_MODE, RULE_52_HEAD_CLASS, RULE_52_LAZY, RULE_52_CLASS },
+    { rule_53_stem_ends, RULE_53_N_STEM_ENDS, rule_53_suffixes, RULE_53_N_SUFFIXES, RULE_53_MIN_EXTRA, RULE_53_HEAD_MODE, RULE_53_HEAD_CLASS, RULE_53_LAZY, RULE_53_CLASS },
+    { rule_54_stem_ends, RULE_54_N_STEM_ENDS, rule_54_suffixes, RULE_54_N_SUFFIXES, RULE_54_MIN_EXTRA, RULE_54_HEAD_MODE, RULE_54_HEAD_CLASS, RULE_54_LAZY, RULE_54_CLASS },
+    { rule_55_stem_ends, RULE_55_N_STEM_ENDS, rule_55_suffixes, RULE_55_N_SUFFIXES, RULE_55_MIN_EXTRA, RULE_55_HEAD_MODE, RULE_55_HEAD_CLASS, RULE_55_LAZY, RULE_55_CLASS },
+    { rule_56_stem_ends, RULE_56_N_STEM_ENDS, rule_56_suffixes, RULE_56_N_SUFFIXES, RULE_56_MIN_EXTRA, RULE_56_HEAD_MODE, RULE_56_HEAD_CLASS, RULE_56_LAZY, RULE_56_CLASS },
+    { rule_57_stem_ends, RULE_57_N_STEM_ENDS, rule_57_suffixes, RULE_57_N_SUFFIXES, RULE_57_MIN_EXTRA, RULE_57_HEAD_MODE, RULE_57_HEAD_CLASS, RULE_57_LAZY, RULE_57_CLASS },
+    { rule_58_stem_ends, RULE_58_N_STEM_ENDS, rule_58_suffixes, RULE_58_N_SUFFIXES, RULE_58_MIN_EXTRA, RULE_58_HEAD_MODE, RULE_58_HEAD_CLASS, RULE_58_LAZY, RULE_58_CLASS },
+    { rule_59_stem_ends, RULE_59_N_STEM_ENDS, rule_59_suffixes, RULE_59_N_SUFFIXES, RULE_59_MIN_EXTRA, RULE_59_HEAD_MODE, RULE_59_HEAD_CLASS, RULE_59_LAZY, RULE_59_CLASS },
+    { rule_60_stem_ends, RULE_60_N_STEM_ENDS, rule_60_suffixes, RULE_60_N_SUFFIXES, RULE_60_MIN_EXTRA, RULE_60_HEAD_MODE, RULE_60_HEAD_CLASS, RULE_60_LAZY, RULE_60_CLASS },
+    { rule_61_stem_ends, RULE_61_N_STEM_ENDS, rule_61_suffixes, RULE_61_N_SUFFIXES, RULE_61_MIN_EXTRA, RULE_61_HEAD_MODE, RULE_61_HEAD_CLASS, RULE_61_LAZY, RULE_61_CLASS },
+    { rule_62_stem_ends, RULE_62_N_STEM_ENDS, rule_62_suffixes, RULE_62_N_SUFFIXES, RULE_62_MIN_EXTRA, RULE_62_HEAD_MODE, RULE_62_HEAD_CLASS, RULE_62_LAZY, RULE_62_CLASS },
+    { rule_63_stem_ends, RULE_63_N_STEM_ENDS, rule_63_suffixes, RULE_63_N_SUFFIXES, RULE_63_MIN_EXTRA, RULE_63_HEAD_MODE, RULE_63_HEAD_CLASS, RULE_63_LAZY, RULE_63_CLASS },
+    { rule_64_stem_ends, RULE_64_N_STEM_ENDS, rule_64_suffixes, RULE_64_N_SUFFIXES, RULE_64_MIN_EXTRA, RULE_64_HEAD_MODE, RULE_64_HEAD_CLASS, RULE_64_LAZY, RULE_64_CLASS },
+    { rule_65_stem_ends, RULE_65_N_STEM_ENDS, rule_65_suffixes, RULE_65_N_SUFFIXES, RULE_65_MIN_EXTRA, RULE_65_HEAD_MODE, RULE_65_HEAD_CLASS, RULE_65_LAZY, RULE_65_CLASS },
+    { rule_66_stem_ends, RULE_66_N_STEM_ENDS, rule_66_suffixes, RULE_66_N_SUFFIXES, RULE_66_MIN_EXTRA, RULE_66_HEAD_MODE, RULE_66_HEAD_CLASS, RULE_66_LAZY, RULE_66_CLASS },
+    { rule_67_stem_ends, RULE_67_N_STEM_ENDS, rule_67_suffixes, RULE_67_N_SUFFIXES, RULE_67_MIN_EXTRA, RULE_67_HEAD_MODE, RULE_67_HEAD_CLASS, RULE_67_LAZY, RULE_67_CLASS },
+    { rule_68_stem_ends, RULE_68_N_STEM_ENDS, rule_68_suffixes, RULE_68_N_SUFFIXES, RULE_68_MIN_EXTRA, RULE_68_HEAD_MODE, RULE_68_HEAD_CLASS, RULE_68_LAZY, RULE_68_CLASS },
+    { rule_69_stem_ends, RULE_69_N_STEM_ENDS, rule_69_suffixes, RULE_69_N_SUFFIXES, RULE_69_MIN_EXTRA, RULE_69_HEAD_MODE, RULE_69_HEAD_CLASS, RULE_69_LAZY, RULE_69_CLASS },
+    { rule_70_stem_ends, RULE_70_N_STEM_ENDS, rule_70_suffixes, RULE_70_N_SUFFIXES, RULE_70_MIN_EXTRA, RULE_70_HEAD_MODE, RULE_70_HEAD_CLASS, RULE_70_LAZY, RULE_70_CLASS },
+    { rule_71_stem_ends, RULE_71_N_STEM_ENDS, rule_71_suffixes, RULE_71_N_SUFFIXES, RULE_71_MIN_EXTRA, RULE_71_HEAD_MODE, RULE_71_HEAD_CLASS, RULE_71_LAZY, RULE_71_CLASS },
+    { rule_72_stem_ends, RULE_72_N_STEM_ENDS, rule_72_suffixes, RULE_72_N_SUFFIXES, RULE_72_MIN_EXTRA, RULE_72_HEAD_MODE, RULE_72_HEAD_CLASS, RULE_72_LAZY, RULE_72_CLASS },
+    { rule_73_stem_ends, RULE_73_N_STEM_ENDS, rule_73_suffixes, RULE_73_N_SUFFIXES, RULE_73_MIN_EXTRA, RULE_73_HEAD_MODE, RULE_73_HEAD_CLASS, RULE_73_LAZY, RULE_73_CLASS },
+    { rule_74_stem_ends, RULE_74_N_STEM_ENDS, rule_74_suffixes, RULE_74_N_SUFFIXES, RULE_74_MIN_EXTRA, RULE_74_HEAD_MODE, RULE_74_HEAD_CLASS, RULE_74_LAZY, RULE_74_CLASS },
+    { rule_75_stem_ends, RULE_75_N_STEM_ENDS, rule_75_suffixes, RULE_75_N_SUFFIXES, RULE_75_MIN_EXTRA, RULE_75_HEAD_MODE, RULE_75_HEAD_CLASS, RULE_75_LAZY, RULE_75_CLASS },
+    { rule_76_stem_ends, RULE_76_N_STEM_ENDS, rule_76_suffixes, RULE_76_N_SUFFIXES, RULE_76_MIN_EXTRA, RULE_76_HEAD_MODE, RULE_76_HEAD_CLASS, RULE_76_LAZY, RULE_76_CLASS },
+    { rule_77_stem_ends, RULE_77_N_STEM_ENDS, rule_77_suffixes, RULE_77_N_SUFFIXES, RULE_77_MIN_EXTRA, RULE_77_HEAD_MODE, RULE_77_HEAD_CLASS, RULE_77_LAZY, RULE_77_CLASS },
+};
+
+#define FIRST_FINAL_RULE 71
+#define N_FINAL_SUFFIXES 80
+typedef struct { const char *suffix; int rule; } FinalSuffix;
+static const FinalSuffix final_suffixes[N_FINAL_SUFFIXES] = {
+    {"ajući", 71},
+    {"alima", 71},
+    {"alom", 71},
+    {"avši", 71},
+    {"asmo", 71},
+    {"aste", 71},
+    {"ajmo", 71},
+    {"ajte", 71},
+    {"ivši", 71},
+    {"anje", 72},
+    {"enje", 72},
+    {"anja", 72},
+    {"enja", 72},
+    {"enom", 72},
+    {"enoj", 72},
+    {"enog", 72},
+    {"enim", 72},
+    {"enih", 72},
+    {"anom", 72},
+    {"anoj", 72},
+    {"anog", 72},
+    {"anim", 72},
+    {"anih", 72},
+    {"amo", 71},
+    {"ate", 71},
+    {"aju", 71},
+    {"ati", 71},
+    {"aše", 71},
+    {"ahu", 71},
+    {"ali", 71},
+    {"ala", 71},
+    {"ale", 71},
+    {"alo", 71},
+    {"ana", 71},
+    {"ano", 71},
+    {"ani", 71},
+    {"ane", 71},
+    {"eno", 72},
+    {"ovi", 72},
+    {"ova", 72},
+    {"oga", 72},
+    {"ima", 72},
+    {"ove", 72},
+    {"enu", 72},
+    {"anu", 72},
+    {"ena", 72},
+    {"ama", 72},
+    {"emu", 73},
+    {"ome", 74},
+    {"omu", 74},
+    {"ega", 75},
+    {"ega", 76},
+    {"emo", 77},
+    {"ete", 77},
+    {"amo", 77},
+    {"ate", 77},
+    {"imo", 77},
+    {"ite", 77},
+    {"am", 71},
+    {"aš", 71},
+    {"at", 71},
+    {"ah", 71},
+    {"ao", 71},
+    {"aj", 71},
+    {"an", 71},
+    {"eg", 75},
+    {"eg", 76},
+    {"om", 77},
+    {"og", 77},
+    {"im", 77},
+    {"ih", 77},
+    {"em", 77},
+    {"eš", 77},
+    {"oj", 77},
+    {"an", 77},
+    {"u", 77},
+    {"o", 77},
+    {"i", 77},
+    {"e", 77},
+    {"a", 77},
 };
 
 #endif /* CROATIAN_STEMMER_RULES_H */

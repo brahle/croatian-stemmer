@@ -6,18 +6,25 @@ from a single rule tweak to a multi-step algorithmic change.
 
 ## Goal
 
-Maximize the composite score:
+Maximize the composite score (v2, since round 3):
 ```
-score = 0.6 * form_consistency + 0.3 * (1 - over_stemming) + 0.1 * verb_consistency
+score = 0.3 * form_consistency + 0.3 * form_consistency_weighted
+      + 0.15 * (1 - over_stemming) + 0.15 * (1 - over_stemming_weighted)
+      + 0.1 * verb_consistency
 ```
+
+Search sees tokens, not types, so half of each component is token-weighted.
+`form_consistency_weighted` weights each form by its token count.
+`over_stemming_weighted` counts the tokens whose stem is shared with a more
+frequent lemma: two frequent lemmas meeting cost much more than a rare one
+meeting a frequent one. `score_v1` (0.6 form, 0.3 over-stemming, 0.1 verbs)
+is still printed, so the older rows of results.tsv stay comparable.
 
 The v0.1 stop words are excluded from every metric (`EXCLUDED_FORMS` in
-`evaluate_score.py`). `form_consistency_weighted` (each form weighted by its
-token count) is reported alongside; it is not part of the score, but a change
-that raises the score while lowering it deserves a second look.
+`evaluate_score.py`).
 
-**Secondary goal**: drive `over_stemming` below **8%** (currently ~10.4%, with a
-12% guardrail). Prefer experiments that reduce conflation, and treat changes
+**Secondary goal**: drive `over_stemming` below **8%** (11.7% at the start of
+round 3, with a 12% guardrail). Prefer experiments that reduce conflation, and treat changes
 that raise over-stemming with extra scrutiny even if they pass the guardrail.
 
 ## Allowed Modifications
@@ -36,8 +43,9 @@ words from hr500k failures: +8pp verb consistency on hr500k, +0.3pp on the
 held-out ParlaMint-HR corpus. They were reverted. Changes must be general
 rules or algorithm logic.
 
-**Do not evaluate on ParlaMint-HR.** It is the held-out corpus; the owner
-runs it between loops.
+**Do not evaluate on ParlaMint-HR or ReLDI-NormTagNER-hr.** They are the
+held-out corpora (parliamentary debates, and tweets fetched by
+`scripts/fetch-reldi.sh`); the owner runs them between loops.
 
 **Licensing.** The project is LGPL-3.0-or-later. Rules and tables may be
 copied only from the original v0.1 tarball (LGPL). Other stemmers, notably
@@ -155,6 +163,13 @@ succeed on its own — you can try that next.
 - Noun consistency >= 63%
 - Adjective consistency >= 72%
 - Over-stemming rate <= 12%
+- No pair in `tests/data/guardrail_pairs.tsv` shares a stem. These are
+  frequent unrelated hr500k lemmas one rule step apart (pas/pasti,
+  riječ/riješiti, voda/voljeti); `tests/test_guardrail.py` fails on any
+  violation. `tests/data/guardrail_watch.tsv` lists unrelated pairs that were
+  already conflated when the guardrail was built (voda/voditi, imati/ime);
+  `watch_conflations` counts them. A change that separates one moves it to
+  the guardrail.
 
 ## Research Sources
 
