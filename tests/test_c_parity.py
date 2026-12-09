@@ -71,8 +71,8 @@ BASES = [
 def _words() -> list[str]:
     words = set(STOP_WORDS)
     suffixes = {"", "naj"}
-    for _, alternatives in _RULES:
-        suffixes.update(alternatives.split("|"))
+    for rule in _RULES:
+        suffixes.update(rule.suffixes.split("|"))
     for base in BASES:
         for suffix in suffixes:
             words.add(base + suffix)

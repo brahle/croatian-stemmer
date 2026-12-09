@@ -8,7 +8,7 @@ Rule-Based Stemmer" — Ljubešić, Boras & Kubelka (2007).
 import re
 from typing import NamedTuple
 
-from .rules import STOP_WORDS, TRANSFORMATIONS, WORD_PATTERNS
+from .rules import _RULES, CATCH_ALL, STOP_WORDS, TRANSFORMATIONS, VERB_E, WORD_PATTERNS
 
 # Syllabic r stands between consonants (trg, krv, prst, crkva) or starts
 # the word before a consonant (rđa). A stem-final r after a consonant
@@ -98,18 +98,20 @@ def _is_root(stem: str) -> bool:
 
 class _Stripped(NamedTuple):
     """Result of suffix stripping: the stem, the ending the matched rule
-    removed (before any thematic-vowel adjustment), and whether that rule
-    was verbal, i.e. a verb rule removed an infinitive, l-participle or
-    other thematic ending (radi-ti, gleda-la, traži-ti)."""
+    removed (before any thematic-vowel adjustment), whether that ending was
+    verbal, i.e. a non-catch-all rule removed an infinitive, l-participle or
+    other thematic ending (radi-ti, gleda-la, traži-ti), and the word class
+    of the rule (None when no rule fired)."""
 
     stem: str
     ending: str
     verbal: bool
+    word_class: str | None
 
 
 def _strip_suffixes(word: str) -> _Stripped:
     """Apply suffix stripping rules to a word."""
-    for pattern in WORD_PATTERNS:
+    for rule, pattern in zip(_RULES, WORD_PATTERNS):
         match = pattern.match(word)
         if match and len(match.group(1)) > 1 and _has_vowel(match.group(1)):
             stem = match.group(1)
@@ -117,7 +119,7 @@ def _strip_suffixes(word: str) -> _Stripped:
             # Thematic vowel: verb rules keep it on the stem (radi-la,
             # gleda-ti) while the bare forms lose it to the catch-all
             # (radi -> rad, gleda -> gled). Drop it so they agree.
-            catch_all = pattern.pattern.startswith("^(.+?)")
+            catch_all = rule.word_class == CATCH_ALL
             verbal = not catch_all and ending in _THEMATIC_ENDINGS
             # The short infinitive -t (gleda-t, radi-t) needs a root
             # syllable before the thematic vowel: in brat and vrat the r
@@ -130,14 +132,14 @@ def _strip_suffixes(word: str) -> _Stripped:
             # suffix needs three letters and a vowel of its own: in struj-a
             # the -uj- is part of the root.
             if verbal and stem.endswith(("ova", "iva")) and _is_root(stem[:-3]):
-                return _Stripped(stem[:-3] + "iv", ending, verbal)
+                return _Stripped(stem[:-3] + "iv", ending, verbal, rule.word_class)
             if stem.endswith("uj") and not catch_all and _is_root(stem[:-2]):
-                return _Stripped(stem[:-2] + "iv", ending, verbal)
+                return _Stripped(stem[:-2] + "iv", ending, verbal, rule.word_class)
             if (stem[-1] in "ai" and len(stem) > 3 and verbal
                     and _has_vowel(stem[:-1])):
-                return _Stripped(stem[:-1], ending, verbal)
-            return _Stripped(stem, ending, verbal)
-    return _Stripped(word, "", False)
+                return _Stripped(stem[:-1], ending, verbal, rule.word_class)
+            return _Stripped(stem, ending, verbal, rule.word_class)
+    return _Stripped(word, "", False, None)
 
 
 # -je-/-ije- verbs (vidjeti, voljela, donijeli): the jat reflex is their
@@ -233,7 +235,7 @@ def _stem_word(word: str) -> str:
     transformed = _apply_transformations(word)
     je_stem = _strip_je_theme(transformed)
     if je_stem is not None:
-        stripped = _Stripped(je_stem, transformed[len(je_stem):], True)
+        stripped = _Stripped(je_stem, transformed[len(je_stem):], True, VERB_E)
     else:
         stripped = _strip_suffixes(transformed)
     stemmed = stripped.stem

@@ -39,8 +39,14 @@ sys.path.insert(0, str(ROOT / "src"))
 from croatian_stemmer.rules import (
     STOP_WORDS,
     TRANSFORMATIONS,
+    WORD_CLASSES,
     _RULES,
 )
+
+
+def class_macro(word_class: str) -> str:
+    """C macro name of a word class: verb-a -> WC_VERB_A."""
+    return "WC_" + word_class.upper().replace("-", "_")
 
 
 def c_string(s: str) -> str:
@@ -216,7 +222,13 @@ def main() -> None:
     lines.append("#define HEAD_SOME 2")
     lines.append("")
 
-    for i, (stem_pat, suffix_str) in enumerate(_RULES):
+    lines.append("/* Word class of each rule (Python rules.Rule.word_class). */")
+    lines.append("#define WC_NONE (-1)")
+    for n, word_class in enumerate(WORD_CLASSES):
+        lines.append(f"#define {class_macro(word_class)} {n}")
+    lines.append("")
+
+    for i, (word_class, stem_pat, suffix_str) in enumerate(_RULES):
         pat = expand_stem_pattern(stem_pat)
         ptype, endings = pat.kind, pat.endings
 
@@ -248,6 +260,7 @@ def main() -> None:
         lines.append(f"#define RULE_{i}_HEAD_MODE {('HEAD_ANY', 'HEAD_ALL', 'HEAD_SOME')[pat.head_mode]}")
         lines.append(f"#define RULE_{i}_HEAD_CLASS {c_string(pat.head_class) if pat.head_class else 'NULL'}")
         lines.append(f"#define RULE_{i}_LAZY {1 if ptype == 'any_nongreedy' else 0}")
+        lines.append(f"#define RULE_{i}_CLASS {class_macro(word_class)}")
         lines.append("")
 
     lines.append("typedef struct {")
@@ -259,6 +272,7 @@ def main() -> None:
     lines.append("    int head_mode;    /* HEAD_ANY / HEAD_ALL / HEAD_SOME, see below */")
     lines.append("    const char *head_class; /* class the head is checked against */")
     lines.append("    int lazy;         /* 1 = non-greedy `.+?` catch-all rule */")
+    lines.append("    int word_class;   /* WC_* */")
     lines.append("} StemRule;")
     lines.append("")
     lines.append("static const StemRule rules[N_RULES] = {")
@@ -267,7 +281,7 @@ def main() -> None:
             f"    {{ rule_{i}_stem_ends, RULE_{i}_N_STEM_ENDS, "
             f"rule_{i}_suffixes, RULE_{i}_N_SUFFIXES, "
             f"RULE_{i}_MIN_EXTRA, RULE_{i}_HEAD_MODE, RULE_{i}_HEAD_CLASS, "
-            f"RULE_{i}_LAZY }},"
+            f"RULE_{i}_LAZY, RULE_{i}_CLASS }},"
         )
     lines.append("};")
     lines.append("")
@@ -277,7 +291,7 @@ def main() -> None:
         f.write("\n".join(lines) + "\n")
 
     total_endings = sum(
-        len(expand_stem_pattern(p).endings) for p, _ in _RULES
+        len(expand_stem_pattern(rule.stem).endings) for rule in _RULES
     )
     print(
         f"Generated pg/croatian_stemmer_rules.h "

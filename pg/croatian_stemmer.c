@@ -627,10 +627,12 @@ is_root(const char *stem, int stem_len)
  * The stem is word[0:returned length], except that the thematic-vowel and
  * -ova-/-iva-/-uj- steps may rewrite its tail in place. *p_has_ending says
  * whether the matched rule removed a non-empty ending (Python
- * _Stripped.ending).
+ * _Stripped.ending) and *p_word_class the rule's WC_* word class (WC_NONE
+ * when no rule fired).
  */
 static int
-strip_suffixes_inplace(char *word, int word_len, bool *p_has_ending)
+strip_suffixes_inplace(char *word, int word_len, bool *p_has_ending,
+					   int *p_word_class)
 {
 	int	i;
 
@@ -674,7 +676,7 @@ strip_suffixes_inplace(char *word, int word_len, bool *p_has_ending)
 			 * (radi -> rad, gleda -> gled). Drop it so they agree. Only
 			 * non-catch-all rules with a verbal ending count.
 			 */
-			verbal = !rule->lazy &&
+			verbal = rule->word_class != WC_CATCH_ALL &&
 				in_string_set(word + stem_len, suffix_len, thematic_endings);
 
 			/*
@@ -688,6 +690,7 @@ strip_suffixes_inplace(char *word, int word_len, bool *p_has_ending)
 				break;
 
 			*p_has_ending = suffix_len > 0;
+			*p_word_class = rule->word_class;
 
 			/*
 			 * -ovati/-ivati verbs: the infinitive stem -ova-/-iva-
@@ -704,7 +707,8 @@ strip_suffixes_inplace(char *word, int word_len, bool *p_has_ending)
 				replace_tail(word, &stem_len, 3, "iv");
 				return stem_len;
 			}
-			if (ends_with(word, stem_len, "uj", 2) && !rule->lazy &&
+			if (ends_with(word, stem_len, "uj", 2) &&
+				rule->word_class != WC_CATCH_ALL &&
 				is_root(word, stem_len - 2))
 			{
 				replace_tail(word, &stem_len, 2, "iv");
@@ -718,6 +722,7 @@ strip_suffixes_inplace(char *word, int word_len, bool *p_has_ending)
 		}
 	}
 	*p_has_ending = false;
+	*p_word_class = WC_NONE;
 	return word_len;	/* no rule fired */
 }
 
@@ -825,7 +830,7 @@ reverse_alternation(char *stem, int *p_len,
  * at the ending that was stripped).
  */
 static void
-apply_post_processing(char *stem, int *p_len, bool has_ending,
+apply_post_processing(char *stem, int *p_len, bool has_ending, int word_class,
 					  const char *transformed, int trans_len)
 {
 	int		len = *p_len;
@@ -1077,6 +1082,7 @@ stem_word_inner(const char *word, int word_len, int *p_len)
 	int		trans_len;
 	int		stem_len;
 	bool	has_ending;
+	int		word_class;
 
 	if (!transformed)
 		return NULL;
@@ -1092,12 +1098,15 @@ stem_word_inner(const char *word, int word_len, int *p_len)
 
 	/* The -je- theme always strips a non-empty verbal ending. */
 	has_ending = true;
+	word_class = WC_VERB_E;
 	stem_len = strip_je_theme(stem, trans_len);
 	if (stem_len < 0)
-		stem_len = strip_suffixes_inplace(stem, trans_len, &has_ending);
+		stem_len = strip_suffixes_inplace(stem, trans_len, &has_ending,
+										  &word_class);
 	stem[stem_len] = '\0';
 
-	apply_post_processing(stem, &stem_len, has_ending, transformed, trans_len);
+	apply_post_processing(stem, &stem_len, has_ending, word_class,
+						  transformed, trans_len);
 	free(transformed);
 
 	*p_len = stem_len;
