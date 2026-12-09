@@ -101,7 +101,7 @@ CREATE TEXT SEARCH DICTIONARY my_croatian_stem (
 
 ## Evaluation
 
-The rules were tuned on [hr500k](https://www.clarin.si/repository/xmlui/handle/11356/1792) (CLARIN.SI, CC BY-SA 4.0; 427,270 word tokens with gold lemmas and parts of speech), so hr500k numbers are in-sample. The held-out check is [ParlaMint-HR 4.1](http://hdl.handle.net/11356/1911) (CLARIN.SI, CC BY 4.0): Croatian parliamentary debates from 2003 to 2022, 85.4 million word tokens, lemmatized and tagged automatically by CLASSLA-Stanza. None of it was looked at during tuning.
+The rules were tuned on [hr500k](https://www.clarin.si/repository/xmlui/handle/11356/1792) (CLARIN.SI, CC BY-SA 4.0; 427,270 word tokens with gold lemmas and parts of speech), so hr500k numbers are in-sample. The held-out check is [ParlaMint-HR 4.1](http://hdl.handle.net/11356/1911) (CLARIN.SI, CC BY 4.0): Croatian parliamentary debates from 2003 to 2022, 85.4 million word tokens, lemmatized and tagged automatically by CLASSLA-Stanza. None of it was looked at during tuning. A second held-out check, closer to search queries, is [ReLDI-NormTagNER-hr 3.0](http://hdl.handle.net/11356/1793) (CLARIN.SI, CC BY-SA 4.0): 89,855 tokens of Croatian tweets with manual lemmas and a normalized spelling for each token. It is not in the repository, since the tweets are posts by identifiable people; `scripts/fetch-reldi.sh` downloads it and checks its hashes.
 
 The 67 stop words are left out of the scoring, since `stem()` returns them unchanged and text search drops them.
 
@@ -111,7 +111,11 @@ The 67 stop words are left out of the scoring, since `stem()` returns them uncha
 | The same, weighted by how often each form occurs | 82.8% | 91.9% | 82.9% | 91.3% |
 | Lemma consistency (multi-form lemmas whose forms all share one stem) | 58.6% | 87.4% | 57.2% | 87.3% |
 | Over-stemming (stems shared by 2+ lemmas) | 8.6% | 11.7% | 16.2% | 19.8% |
-| Lemma consistency for nouns / adjectives / verbs | 66.7 / 75.5 / 20.9% | 91.3 / 94.8 / 82.3% | 61.9 / 73.5 / 16.8% | 90.4 / 93.0 / 78.8% |
+| Lemma consistency for nouns / adjectives / verbs | 66.7 / 75.5 / 20.9% | 91.4 / 94.9 / 82.3% | 61.9 / 73.5 / 16.8% | 90.4 / 93.0 / 78.8% |
+
+Two more numbers are aimed at search. Weighted over-stemming counts, for every stem, the tokens of the lemmas other than its most frequent one, so a rare lemma swept into a common stem costs little and two common lemmas sharing a stem cost a lot: 6.7% on hr500k, 5.7% on ParlaMint-HR. And 322 hand-picked pairs of frequent, unrelated hr500k lemmas (`tests/data/guardrail_pairs.tsv`) must never share a stem: `tests/test_guardrail.py` fails on any violation. Unrelated pairs the stemmer already conflates (*imati*/*ime*, *voda*/*voditi*, 40 in all) are kept apart in `tests/data/guardrail_watch.tsv`, and `evaluate_score.py` reports how many of them still share a stem.
+
+On ReLDI, with the normalized spelling, form-level consistency is 91.8% (85.7% token-weighted), lemma consistency 85.2% and over-stemming 9.5% (6.5% weighted). On the raw tweet spelling, form-level consistency drops to 75.9%: tweets often leave out diacritics (*cu* for *ću*), and the stemmer does not restore them.
 
 The v0.1 hr500k figures (78.4% form-level consistency, 8.6% over-stemming) differ slightly from [docs/evaluation.md](https://github.com/brahle/croatian-stemmer/blob/main/docs/evaluation.md) (78.3%, 8.7%) because the stop words are now left out of the scoring.
 
@@ -127,6 +131,10 @@ python evaluate_score.py    # the composite score used during tuning
 
 # held-out: stream ParlaMint-HR.ana.tgz from the link above
 tar -xzOf ParlaMint-HR.ana.tgz '*.conllu' | python evaluate_score.py --corpus -
+
+# held-out tweets: ReLDI-NormTagNER-hr, scored on the normalized spelling
+scripts/fetch-reldi.sh
+cat data/reldi-normtagner-hr-3.0/*.conllu | python evaluate_score.py --corpus - --correct-forms
 ```
 
 [docs/evaluation.md](https://github.com/brahle/croatian-stemmer/blob/main/docs/evaluation.md) is the detailed report for the v0.1 baseline.

@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.5.0
+
+Stemmer round 3: search-aligned metrics, rule provenance, four linguistic fixes. Stems
+change for some words (below), so rebuild text-search indexes and `tsvector` columns made
+with the earlier stemmer. The labeling web app is unchanged.
+
+- Evaluation. `evaluate_score.py` adds token-weighted form consistency and over-stemming
+  weighted by the less frequent lemma, and the composite score uses both (the old score is
+  still reported as `score_v1`). 322 unrelated hr500k lemma pairs must never share a stem
+  (`tests/test_guardrail.py`); 40 already-conflated pairs are tracked in
+  `tests/data/guardrail_watch.tsv`. A second held-out corpus, ReLDI-NormTagNER-hr 3.0
+  (tweets), is fetched by `scripts/fetch-reldi.sh` and scored with `--correct-forms`; it
+  stays out of the repository.
+- Rule structure. Across hr500k, ParlaMint-HR and ReLDI it changes the stems of 36 rare
+  forms, mostly to their paradigm's stem (*kranovi* with *kran*, *ferrariju* with
+  *ferrari*), and every score is equal or slightly better. Every rule carries its word class, and later steps read
+  the class and the removed ending. One fleeting-a normalizer replaces 69 redundant v0.1
+  transformations. The catch-all rules match their longest suffix first, and
+  transformations match longest first in Python as in C. Dead rules and suffixes are gone.
+- Stem changes: bare *-isan* participles lose the fleeting a (*napisan* -> *napis*, as
+  *napisana*); *naj-* before a vowel stays (*najava* -> *najav*, not *av*); *video* is
+  *vide*, as *videa*; *ubijen* is *ubi*, as *ubiti*.
+- The PostgreSQL extension mirrors all of it; C and Python agree on all 438,813 corpus
+  forms checked.
+
 ## 0.4.3
 
 Rebuild for CVE-2026-111497 (Node2Shell). No app change; deployments need the new image.
