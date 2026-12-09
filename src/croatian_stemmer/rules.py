@@ -77,9 +77,10 @@ TRANSFORMATIONS: dict[str, str] = {
     "bstava": "bstva", "gstava": "gstva", "uštava": "uštva",
     # l -> o vocalization: masculine -eo stands for -el- (počeo/počela,
     # doveo/dovela, debeo/debela, anđeo/anđela); stem it as the feminine.
-    # davaoca/davalac: -aoc- is -alc-. ošću (instrumental of -ost nouns)
-    # reads as -osti.
-    "eo": "ela", "aoca": "alca", "ošću": "osti",
+    # -deo is a loanword's (video, rodeo: videa, videom), so it maps to
+    # itself. davaoca/davalac: -aoc- is -alc-. ošću (instrumental of -ost
+    # nouns) reads as -osti.
+    "eo": "ela", "deo": "deo", "aoca": "alca", "ošću": "osti",
     # Masculine l-participle of -ići compounds (došao, prošao, otišao,
     # naišao, našao, izašao, pronašao): read as the present stem (dođe,
     # prođe, otiđe, naiđe, nađe, izađe), which došla/prošli also reach.

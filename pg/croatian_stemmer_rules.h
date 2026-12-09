@@ -75,7 +75,7 @@ static const char *const stop_words[] = {
     "želiš",
 };
 
-#define N_TRANSFORMS 79
+#define N_TRANSFORMS 80
 typedef struct { const char *from; int from_len; const char *to; } Transform;
 static const Transform transforms[] = {
     {"pjesima", 7, "pjeh"},
@@ -156,6 +156,7 @@ static const Transform transforms[] = {
     {"vac", 3, "vca"},
     {"sac", 3, "sca"},
     {"rac", 3, "rca"},
+    {"deo", 3, "deo"},
     {"eo", 2, "ela"},
 };
 

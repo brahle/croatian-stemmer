@@ -266,8 +266,18 @@ def _undo_participle_jotation(stem: str) -> str | None:
             candidate = stem[: -len(ending)] + root
             if len(candidate) > 2 and _has_vowel(candidate):
                 return candidate
+            # A one-syllable vowel root (u-bi-ti, o-bu-ti) keeps its vowel:
+            # drop only the inserted -j-/-v- and -en (ubijen -> ubi, like
+            # ubiti/ubio; obuven -> obu, like obuo).
+            if ending in _VOWEL_ROOT_PARTICIPLE:
+                candidate = stem[:-3]
+                if len(candidate) > 2 and _has_vowel(candidate):
+                    return candidate
             return None
     return None
+
+
+_VOWEL_ROOT_PARTICIPLE = frozenset({"iven", "uven", "bijen", "vijen"})
 
 
 def _stem_word(word: str) -> tuple[str, str | None]:
@@ -348,7 +358,7 @@ def _stem_word(word: str) -> tuple[str, str | None]:
         stemmed = stemmed[:-4] + "iv"
     elif (stemmed.endswith(("san", "zan", "čan", "ćan", "žan", "šan", "han"))
             and len(stemmed) > 5
-            and stripped.ending):
+            and (stripped.ending or stemmed.endswith("isan"))):
         stemmed = stemmed[:-2]
 
     # Plural -ov-/-ev- extension: monosyllabic masculine nouns add -ov-
@@ -403,6 +413,12 @@ def _stem_raw(word: str) -> tuple[str, str | None]:
             # -> slož, najkompliciraniji -> komplicir).
             return _stem_word(regular_comparative)
 
+    # Otherwise naj- before a vowel is na- + a j- root (najava, najaviti,
+    # najam, naježiti): superlatives there take the regular -iji (najaktivniji,
+    # handled above).
+    if (lower.startswith("naj") and len(lower) > 4
+            and lower[3] not in "aeiou"):
+        without_prefix = lower[3:]
         stemmed, word_class = _stem_word(without_prefix)
         if stemmed != without_prefix:
             return _normalize_terminal_i_case(lower, stemmed), word_class

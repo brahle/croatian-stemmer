@@ -345,6 +345,15 @@ class TestParadigmsMeet:
         ("sladak", "slatka", "slatki"),
         ("podatak", "podatka", "podaci"),
         ("vozilo", "vozila", "vozilu", "vozilom"),
+        # bare -isan participles lose the fleeting a like the -an ones
+        ("napisan", "napisana", "napisati", "napisao"),
+        ("potpisan", "potpisana", "potpisani"),
+        # naj- before a vowel is na- + a j- root, not the superlative
+        ("najava", "najave", "najavio", "najaviti", "najavljen"),
+        # one-syllable vowel roots keep the vowel in the participle
+        ("ubiti", "ubio", "ubila", "ubijen", "ubijena"),
+        # -deo loanwords are not -eo l-participles
+        ("video", "videa", "videom"),
     ])
     def test_paradigm_meets(self, forms):
         assert len({stem(f) for f in forms}) == 1, {f: stem(f) for f in forms}
@@ -392,6 +401,8 @@ class TestMustNotMerge:
         ("broj", "brijati"),
         ("stroj", "strah"),
         ("vozilo", "voziti"),
+        ("najava", "java"),
+        ("najava", "ava"),
     ])
     def test_distinct_stems(self, a, b):
         assert stem(a) != stem(b)

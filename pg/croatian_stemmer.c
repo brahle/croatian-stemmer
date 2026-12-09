@@ -785,6 +785,11 @@ strip_suffixes_inplace(char *word, int word_len, int *p_ending_len,
  * (objav-iti -> objavlj-en, učin-iti -> učinj-en, vrat-iti -> vrać-en,
  * izgrad-iti -> izgrađ-en). The first matching ending wins.
  */
+/* Participle endings after a one-syllable vowel root (ubijen, obuven). */
+static const char *const vowel_root_participle[] = {
+	"iven", "uven", "bijen", "vijen", NULL
+};
+
 static const struct
 {
 	const char *ending;
@@ -932,6 +937,19 @@ apply_post_processing(char *stem, int *p_len, const char *ending,
 					replace_tail(stem, &len, e_len, root);
 					participle = true;
 				}
+				/*
+				 * A one-syllable vowel root (u-bi-ti, o-bu-ti) keeps its
+				 * vowel: drop only the inserted -j-/-v- and -en (ubijen ->
+				 * ubi, like ubiti/ubio; obuven -> obu, like obuo).
+				 */
+				else if (in_string_set(ending, (int) strlen(ending),
+									   vowel_root_participle) &&
+						 utf8_cplen(stem, len) - 3 > 2 &&
+						 has_vowel(stem, len - 3))
+				{
+					replace_tail(stem, &len, 3, "");
+					participle = true;
+				}
 				break;
 			}
 		}
@@ -976,7 +994,8 @@ apply_post_processing(char *stem, int *p_len, const char *ending,
 			  ends_with_str(stem, len, "čan") || ends_with_str(stem, len, "ćan") ||
 			  ends_with_str(stem, len, "žan") || ends_with_str(stem, len, "šan") ||
 			  ends_with_str(stem, len, "han")) &&
-			 utf8_cplen(stem, len) > 5 && has_ending)
+			 utf8_cplen(stem, len) > 5 &&
+			 (has_ending || ends_with_str(stem, len, "isan")))
 		replace_tail(stem, &len, 2, "");
 
 	/*
@@ -1297,6 +1316,20 @@ stem_raw(const char *word, int word_len, int *p_word_class)
 			free(cand);
 			return result;
 		}
+	}
+
+	/*
+	 * Otherwise naj- before a vowel is na- + a j- root (najava, najaviti,
+	 * najam, naježiti): superlatives there take the regular -iji
+	 * (najaktivniji, handled above).
+	 */
+	if (starts_with(word, word_len, "naj", 3) && utf8_cplen(word, word_len) > 4 &&
+		!is_ascii_vowel((unsigned char) word[3]))
+	{
+		const char *inner = word + 3;
+		int		inner_len = word_len - 3;
+		char   *cand;
+		int		cand_len;
 
 		cand = stem_word_inner(inner, inner_len, &cand_len, p_word_class);
 		if (!cand)
