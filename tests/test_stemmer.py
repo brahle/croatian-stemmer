@@ -351,7 +351,7 @@ class TestParadigmsMeet:
         # naj- before a vowel is na- + a j- root, not the superlative
         ("najava", "najave", "najavio", "najaviti", "najavljen"),
         # one-syllable vowel roots keep the vowel in the participle
-        ("ubiti", "ubio", "ubila", "ubijen", "ubijena"),
+        ("ubiti", "ubio", "ubila", "ubijen", "ubijena", "ubijenih"),
         # -deo loanwords are not -eo l-participles
         ("video", "videa", "videom"),
     ])

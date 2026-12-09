@@ -60,8 +60,10 @@ def _normalize_regular_comparative_case(word: str) -> str | None:
 
 
 def _normalize_terminal_i_case(word: str, stemmed: str) -> str:
-    """Unify adjective/plural -ih forms that still retain a final stem i."""
-    if word.endswith("ih") and stemmed.endswith("i") and len(stemmed) > 2:
+    """Unify adjective/plural -ih forms that still retain a final stem i.
+    In -enih the i is the participle's root vowel (ubijenih -> ubi)."""
+    if (word.endswith("ih") and not word.endswith("enih")
+            and stemmed.endswith("i") and len(stemmed) > 2):
         candidate = stemmed[:-1]
         if len(candidate) > 1 and _has_vowel(candidate):
             return candidate

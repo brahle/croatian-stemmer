@@ -1135,7 +1135,9 @@ static char *
 normalize_terminal_i_case(const char *word, int word_len,
 						  const char *stem, int stem_len)
 {
+	/* In -enih the i is the participle's root vowel (ubijenih -> ubi). */
 	if (ends_with(word, word_len, "ih", 2) &&
+		!ends_with(word, word_len, "enih", 4) &&
 		stem_len > 0 && stem[stem_len - 1] == 'i' &&
 		utf8_cplen(stem, stem_len) > 2)
 	{
