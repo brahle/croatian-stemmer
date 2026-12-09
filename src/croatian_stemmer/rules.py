@@ -29,64 +29,57 @@ STOP_WORDS: frozenset[str] = frozenset({
     "mogu", "možeš", "može", "možemo", "možete",
 })
 
-# Morphophonological suffix transformations.
-# Applied before suffix stripping to normalize consonant alternations
-# (palatalization, sibilarization, jotation, fleeting-a, etc.)
+# Morphophonological suffix transformations, applied to the whole word
+# before suffix stripping (longest match first). The v0.1 entries for
+# fleeting a in -ak/-ac/-an that _fleeting_a in stemmer.py covers are gone;
+# what is left rewrites alternations the stripped stem cannot show.
 TRANSFORMATIONS: dict[str, str] = {
+    # Sibilarization and palatalization before -i/-ima: velar plurals and
+    # datives (prijedlozi, uspjesi, djevojci, treninzi, zastupnici, politici,
+    # rizici, vojsci, zaključci) read as the velar stem.
     "lozi": "loga", "lozima": "loga", "pjesi": "pjeh", "pjesima": "pjeh",
-    "vojci": "vojka", "bojci": "bojka", "jaci": "jak", "jacima": "jak",
-    "čajan": "čajni", "ijeran": "ijerni", "laran": "larni",
-    "ijesan": "ijesni", "anjac": "anjca", "ajac": "ajca", "ajaca": "ajca",
-    "ljaca": "ljca", "ljac": "ljca", "ejac": "ejca", "ejaca": "ejca",
-    "ojac": "ojca", "ojaca": "ojca", "ajaka": "ajka", "ojaka": "ojka",
-    "šaca": "šca", "šac": "šca", "inzima": "ing", "inzi": "ing",
-    "tvenici": "tvenik", "tetici": "tetika", "teticima": "tetika",
-    "nstava": "nstva", "nicima": "nik", "nici": "nik",
-    "ticima": "tik", "tici": "tik", "zicima": "zik", "zici": "zik",
-    "kuse": "kusi", "kusan": "kusni", "kustava": "kustva",
-    "dušan": "dušni", "antan": "antni", "bilan": "bilni", "tilan": "tilni",
-    "avilan": "avilni", "silan": "silni", "gilan": "gilni", "rilan": "rilni",
-    "nilan": "nilni", "alan": "alni", "ozan": "ozni", "rave": "ravi",
-    "stavan": "stavni", "pravan": "pravni", "tivan": "tivni",
-    "sivan": "sivni", "atan": "atni", "cenata": "centa", "denata": "denta",
-    "genata": "genta", "lenata": "lenta", "menata": "menta",
-    "jenata": "jenta", "venata": "venta", "tetan": "tetni",
-    "pletan": "pletni", "šave": "šavi", "manata": "manta",
-    "tanata": "tanta", "lanata": "lanta", "sanata": "santa",
-    "ačak": "ačka", "ačaka": "ačka", "ušak": "uška", "atak": "atka",
-    "ataka": "atka", "atci": "atka", "atcima": "atka", "etak": "etka",
-    "etaka": "etka", "itak": "itka", "itaka": "itka", "itci": "itka",
-    "otak": "otka", "otaka": "otka", "utak": "utka", "utaka": "utka",
-    "utci": "utka", "utcima": "utka", "eskan": "eskna", "tičan": "tični",
-    "ojsci": "ojska", "esama": "esma", "metara": "metra",
-    "centar": "centra", "centara": "centra", "istara": "istra",
-    "istar": "istra", "ošću": "osti", "daba": "dba", "čcima": "čka",
-    "čci": "čka", "mac": "mca", "maca": "mca", "naca": "nca", "nac": "nca",
-    "voljan": "voljni", "anaka": "anki", "vac": "vca", "vaca": "vca",
-    "saca": "sca", "sac": "sca", "raca": "rca", "rac": "rca",
-    "aoca": "alca", "alaca": "alca", "alac": "alca", "elaca": "elca",
-    "elac": "elca", "olaca": "olca", "olac": "olca", "olce": "olca",
-    "njac": "njca", "njaca": "njca", "ekata": "ekta", "ekat": "ekta",
-    "izam": "izma", "izama": "izma", "jebe": "jebi", "baci": "baci",
-    "ašan": "ašni",
+    "vojci": "vojka", "bojci": "bojka", "inzima": "ing", "inzi": "ing",
+    "nici": "nik", "tici": "tik", "zici": "zik", "ojsci": "ojska",
+    "čcima": "čka", "čci": "čka",
     # Sibilarization k -> c before -i: masculine plurals (koraci, počeci,
     # trenuci), feminine dative/locative (ruci, odluci) and -ći imperatives
     # (povuci). -icima is always a -k plural (-ica nouns take -icama);
     # bare -ici (stranici) and -eci (mjeseci) are left alone: there -c- is
-    # usually part of the noun.
-    "acima": "ak", "icima": "ik", "ocima": "ok",
-    "ucima": "uk", "aci": "ak", "oci": "ok", "uci": "uk",
+    # usually part of the noun. baci maps to itself so that the verb baciti
+    # is not read as a -k plural.
+    "acima": "ak", "icima": "ik", "ocima": "ok", "ucima": "uk", "aci": "ak",
+    "oci": "ok", "uci": "uk", "baci": "baci",
+    # -tak plurals in -tci (podatci, gubitci, trenutci): drop the t with the
+    # fleeting a, as -tak/-tka do in _fleeting_a.
+    "atci": "atka", "atcima": "atka", "itci": "itka", "utci": "utka",
+    "utcima": "utka",
+    # Fleeting a in short -ac nouns, below the length _fleeting_a needs
+    # (ovac/ovca, ljac, šaca).
+    "ljac": "ljca", "šaca": "šca", "mac": "mca", "maca": "mca", "nac": "nca",
+    "vac": "vca", "vaca": "vca", "sac": "sca", "raca": "rca", "rac": "rca",
+    # Fleeting a in the genitive plural: the inserted a sits before the
+    # last consonant of the stem (studenata/student, projekata, pjesama,
+    # odredaba, mehanizama, -anaka of -anka; -izam and -ekat also in the
+    # nominative). The genitive plural ending -a cannot be told from other
+    # -a forms after stripping, so these stay whole-word rewrites.
+    "cenata": "centa", "denata": "denta", "genata": "genta", "lenata": "lenta",
+    "menata": "menta", "jenata": "jenta", "venata": "venta", "manata": "manta",
+    "tanata": "tanta", "lanata": "lanta", "sanata": "santa", "ekata": "ekta",
+    "ekat": "ekta", "izam": "izma", "izama": "izma", "esama": "esma",
+    "daba": "dba", "anaka": "anki",
+    # -stvo genitive plural after a consonant (ministarstava, svojstava,
+    # jamstava, sredstava, bogatstava, iskustava); after a vowel -stava is
+    # usually a verb or noun with a stable a (ostava, zaustava). -uštava:
+    # društava.
+    "nstava": "nstva", "kustava": "kustva", "rstava": "rstva",
+    "jstava": "jstva", "mstava": "mstva", "dstava": "dstva", "tstava": "tstva",
+    "lstava": "lstva", "vstava": "vstva", "kstava": "kstva", "pstava": "pstva",
+    "bstava": "bstva", "gstava": "gstva", "uštava": "uštva",
     # l -> o vocalization: masculine -eo stands for -el- (počeo/počela,
     # doveo/dovela, debeo/debela, anđeo/anđela); stem it as the feminine.
-    "eo": "ela",
-    # Fleeting a in the genitive plural of -stvo nouns after a consonant
-    # (ministarstava, svojstava, jamstava, sredstava, bogatstava), extending
-    # the v0.1 nstava/kustava entries; after a vowel -stava is usually a
-    # verb or noun with a stable a (ostava, zaustava). -uštava: društava.
-    "rstava": "rstva", "jstava": "jstva", "mstava": "mstva",
-    "dstava": "dstva", "tstava": "tstva", "lstava": "lstva",
-    "vstava": "vstva", "kstava": "kstva", "pstava": "pstva",
-    "bstava": "bstva", "gstava": "gstva", "uštava": "uštva",
+    # davaoca/davalac: -aoc- is -alc-. ošću (instrumental of -ost nouns)
+    # reads as -osti.
+    "eo": "ela", "aoca": "alca", "ošću": "osti",
     # Masculine l-participle of -ići compounds (došao, prošao, otišao,
     # naišao, našao, izašao, pronašao): read as the present stem (dođe,
     # prođe, otiđe, naiđe, nađe, izađe), which došla/prošli also reach.
@@ -99,6 +92,7 @@ TRANSFORMATIONS: dict[str, str] = {
     # verbal, unlike bare -eci (mjeseci).
     "ecite": "ek", "ecimo": "ek", "ucite": "uk", "ucimo": "uk",
 }
+
 
 # Word classes of the suffix rules. Steps after stripping read the class of
 # the rule that fired and the ending it removed instead of guessing them

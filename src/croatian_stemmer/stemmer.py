@@ -68,9 +68,14 @@ def _normalize_terminal_i_case(word: str, stemmed: str) -> str:
     return stemmed
 
 
+# Longest match first, as in the C port.
+_TRANSFORMATIONS_LONGEST_FIRST = sorted(
+    TRANSFORMATIONS.items(), key=lambda item: -len(item[0]))
+
+
 def _apply_transformations(word: str) -> str:
     """Apply morphophonological transformations to normalize consonant alternations."""
-    for suffix, replacement in TRANSFORMATIONS.items():
+    for suffix, replacement in _TRANSFORMATIONS_LONGEST_FIRST:
         if word.endswith(suffix):
             return word[: len(word) - len(suffix)] + replacement
     return word
@@ -231,8 +236,12 @@ def _undo_participle_jotation(stem: str) -> str | None:
     return None
 
 
-def _stem_word(word: str) -> str:
-    """Apply transformations and suffix stripping to a single word."""
+def _stem_word(word: str) -> tuple[str, str | None]:
+    """Transformations, suffix stripping and the steps after it.
+
+    Returns the stem and the word class of the rule that fired (VERB_E for
+    the -je- theme, None when nothing was stripped).
+    """
     transformed = _apply_transformations(word)
     je_stem = _strip_je_theme(transformed)
     if je_stem is not None:
@@ -262,40 +271,6 @@ def _stem_word(word: str) -> str:
         stemmed = stemmed[:-2]
 
 
-    # Fleeting a in -ak: postupak/postupka/postupaka, odlazak/odlaska. Drop
-    # the a and devoice the consonant before k as the oblique forms do.
-    # Stems with a stable a (korak/koraka) get the same -Ck stem in every
-    # form, so nothing splits. -dak/-tak are left to the -dak/-tk steps.
-    if (len(stemmed) > 4 and stemmed.endswith("ak")
-            and stemmed[-3] not in "aeioudt"):
-        candidate = stemmed[:-2] + "k"
-        candidate = candidate[:-2] + _DEVOICE.get(candidate[-2], candidate[-2]) + "k"
-        if _has_vowel_before(candidate, 2):
-            stemmed = candidate
-
-    # Fleeting a in -ac nouns (kupac/kupca/kupci, stranac, borac): the
-    # nominative and genitive plural keep the a that the other forms lose.
-    # Generalizes the v0.1 -nac/-mac/-vac/-rac/... transformations.
-    if (len(stemmed) > 4 and stemmed.endswith("ac")
-            and stemmed[-3] not in "aeiou" and _has_vowel_before(stemmed, 3)):
-        stemmed = stemmed[:-2] + "c"
-
-    # -dak nouns alternate like -tak ones: the oblique forms devoice the d
-    # before k (pogodak/pogotka, napredak/napretka, dohodak/dohotka) and the
-    # plural drops it (pogoci). Read vowel + dak as vowel + tk. The short
-    # -dak stems the -aci plural of -datak nouns leaves (podak from podaci,
-    # zadak, dodak) already match the -tk step's output and are untouched.
-    if (len(stemmed) > 5 and stemmed.endswith("dak")
-            and stemmed[-4] in "aeiou"):
-        stemmed = stemmed[:-3] + "tk"
-
-    # -tak nouns lose the t before the plural -ci (podatak/podatka/podaci,
-    # trenutak/trenuci, gubitak/gubici); a vowel + tk stem drops the t to
-    # meet the plural.
-    if (len(stemmed) > 5 and stemmed.endswith("tk")
-            and stemmed[-3] in "aeiou"):
-        stemmed = stemmed[:-2] + "k"
-
     # Comparatives in -š- after k/p (lak-š-i, mek-š-i, ljep-š-i).
     if stemmed.endswith(("kš", "pš")) and len(stemmed) > 3:
         stemmed = stemmed[:-1]
@@ -305,9 +280,6 @@ def _stem_word(word: str) -> str:
     if stemmed.endswith("gn") and len(stemmed) > 3:
         stemmed = stemmed[:-1]
 
-    # Fleeting-a removal: Croatian nominative masculine forms insert an "a"
-    # between consonant clusters (e.g., važan/važna, slobodan/slobodna).
-    # Remove it to unify with oblique forms that lack the fleeting vowel.
     # Passive participles of i-verbs jotate the root before -en
     # (objav-iti -> objavlj-en, učin-iti -> učinj-en, vrat-iti -> vrać-en,
     # izgrad-iti -> izgrađ-en). Strip -en and undo the jotation. After a
@@ -344,16 +316,6 @@ def _stem_word(word: str) -> str:
             and len(stemmed) > 5
             and stripped.ending):
         stemmed = stemmed[:-2]
-    elif stemmed.endswith("an") and len(stemmed) > 3:
-        before_a = stemmed[-3]
-        if before_a not in "aeiou":
-            candidate = stemmed[:-2] + "n"
-            # -stan adjectives also lose the t in the oblique forms
-            # (koristan/korisna, svjestan/svjesna, izvrstan/izvrsna).
-            if candidate.endswith("stn"):
-                candidate = candidate[:-2] + "n"
-            if _has_vowel(candidate) and len(candidate) > 1:
-                stemmed = candidate
 
     # Plural -ov-/-ev- extension: monosyllabic masculine nouns add -ov-
     # (after hard consonants) or -ev- (after soft) before plural endings.
@@ -380,7 +342,7 @@ def _stem_word(word: str) -> str:
             if stemmed.endswith(pal):
                 candidate = stemmed[: -len(pal)] + base
                 if _has_vowel(candidate) and len(candidate) > 1:
-                    return candidate
+                    return candidate, stripped.word_class
                 break
 
     # No single-consonant depalatalization (ž -> g, č -> k, š -> s). A stem
@@ -389,15 +351,13 @@ def _stem_word(word: str) -> str:
     # with a palatal root (traži, priča, naš, riječ), and undoing it merged
     # tražiti with trag, pokušati with pokus and naš with nas.
 
-    return stemmed
+    return stemmed, stripped.word_class
 
 
-def _stem_raw(word: str) -> str:
-    """Stem a single word before the final fleeting-a normalization."""
+def _stem_raw(word: str) -> tuple[str, str | None]:
+    """Stem a single word before the fleeting-a normalizer; also return
+    the word class of the rule that fired."""
     lower = word.lower()
-
-    if lower in STOP_WORDS:
-        return lower
 
     # Strip superlative prefix "naj" and stem the remainder,
     # so "najveći" and "veći" converge to the same stem.
@@ -409,36 +369,77 @@ def _stem_raw(word: str) -> str:
             # -> slož, najkompliciraniji -> komplicir).
             return _stem_word(regular_comparative)
 
-        stemmed = _stem_word(without_prefix)
+        stemmed, word_class = _stem_word(without_prefix)
         if stemmed != without_prefix:
-            return _normalize_terminal_i_case(lower, stemmed)
+            return _normalize_terminal_i_case(lower, stemmed), word_class
         # Inner word unchanged (too short for rules) — stem the full word
         # and strip naj- from the result to unify superlative forms.
         # e.g., najnovijeg → _stem_word → najnov → strip → nov
-        result = _stem_word(lower)
+        result, word_class = _stem_word(lower)
         if result.startswith("naj") and len(result) > 4:
             stripped = result[3:]
             if _has_vowel(stripped) and len(stripped) > 1:
-                return _normalize_terminal_i_case(lower, stripped)
-        return _normalize_terminal_i_case(lower, result)
+                return _normalize_terminal_i_case(lower, stripped), word_class
+        return _normalize_terminal_i_case(lower, result), word_class
 
-    return _normalize_terminal_i_case(lower, _stem_word(lower))
+    stemmed, word_class = _stem_word(lower)
+    return _normalize_terminal_i_case(lower, stemmed), word_class
 
 
-def _fleeting_ar(stemmed: str) -> str:
-    """Fleeting a in -tar/-bar/-dar: metar/metra, dobar/dobra, Zadar/Zadra.
+def _fleeting_a(stemmed: str, word_class: str | None) -> str:
+    """Drop the fleeting a, the one place that handles it.
 
-    The nominative keeps the a that the other forms lose. Applied to every
-    stem, a stable-a word (kadar/kadra aside) gets the same -tr/-br/-dr
+    Masculine nominatives (and genitive plurals) put an a into the stem's
+    final cluster that every other form lacks: postupak/postupka,
+    kupac/kupca, važan/važna, metar/metra, posao/posla. Applied to every
+    stem: a word with a stable a (korak/koraka, plan/plana) gets the same
     stem in all its forms, so it does not split.
     """
+    # -Cak: drop the a and devoice the consonant before k as the oblique
+    # forms do (odlazak/odlaska, petak/petka). Vowel + tak then goes on to
+    # the -tk step, unless a verb rule left it (potak-ao, pretak-ati); after
+    # a consonant -tak keeps its a (the -aci plural nedostaci reads as
+    # nedostak). -dak (pogodak/pogotka) is read as -tk.
+    if (len(stemmed) > 4 and stemmed.endswith("ak")
+            and stemmed[-3] not in "aeioud"
+            and (stemmed[-3] != "t" or (stemmed[-4] in "aeiou"
+                                        and word_class not in _VERB_CLASSES))):
+        candidate = stemmed[:-2] + "k"
+        candidate = candidate[:-2] + _DEVOICE.get(candidate[-2], candidate[-2]) + "k"
+        if _has_vowel_before(candidate, 2):
+            stemmed = candidate
+    # -Cac: kupac/kupca/kupci, stranac, borac.
+    if (len(stemmed) > 4 and stemmed.endswith("ac")
+            and stemmed[-3] not in "aeiou" and _has_vowel_before(stemmed, 3)):
+        stemmed = stemmed[:-2] + "c"
+    # -dak nouns devoice the d (pogodak/pogotka, napredak/napretka). The
+    # short -dak stems the -aci plural of -datak nouns leaves (podak from
+    # podaci, zadak) already match the -tk step's output.
+    if (len(stemmed) > 5 and stemmed.endswith("dak")
+            and stemmed[-4] in "aeiou"):
+        stemmed = stemmed[:-3] + "tk"
+    # -tak nouns lose the t before the plural -ci (podatak/podatka/podaci,
+    # trenutak/trenuci, gubitak/gubici): vowel + tk drops the t.
+    if (len(stemmed) > 5 and stemmed.endswith("tk")
+            and stemmed[-3] in "aeiou"):
+        stemmed = stemmed[:-2] + "k"
+    # -Can adjectives: važan/važna, slobodan/slobodna; -stan also loses the
+    # t (koristan/korisna, svjestan/svjesna).
+    if (stemmed.endswith("an") and len(stemmed) > 3
+            and stemmed[-3] not in "aeiou"):
+        candidate = stemmed[:-2] + "n"
+        if candidate.endswith("stn"):
+            candidate = candidate[:-2] + "n"
+        if _has_vowel(candidate) and len(candidate) > 1:
+            stemmed = candidate
+    # -tar/-bar/-dar: metar/metra, dobar/dobra, Zadar/Zadra.
     if (len(stemmed) > 4 and stemmed.endswith(("tar", "bar", "dar"))
             and _has_vowel_before(stemmed, 3)):
         return stemmed[:-2] + "r"
-    # Fleeting -ao: posao/posla, topao/topla, misao/misli, okrugao/okrugla.
-    # The masculine loses the l (pos-a-o -> pos), the other forms keep it
-    # after a consonant (posl-a). Drop a stem-final l after a consonant so
-    # both meet; a-verb participles (čeka-la) have a vowel before the l.
+    # -Cao: posao/posla, topao/topla, misao/misli. The masculine loses the l
+    # (pos-a-o -> pos), the other forms keep it after a consonant (posl-a).
+    # Drop a stem-final l after a consonant so both meet; a-verb
+    # participles (čeka-la) have a vowel before the l.
     if (len(stemmed) > 3 and stemmed[-1] == "l"
             and stemmed[-2] in "bcdfghkmnprstvzčćđšž"
             and _has_vowel_before(stemmed, 2)):
@@ -455,7 +456,7 @@ def stem(word: str) -> str:
     lower = word.lower()
     if lower in STOP_WORDS:
         return lower
-    return _fleeting_ar(_stem_raw(lower))
+    return _fleeting_a(*_stem_raw(lower))
 
 
 def stem_text(text: str) -> list[str]:
